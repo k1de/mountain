@@ -1,0 +1,57 @@
+const assert=require('node:assert/strict');
+require('./open.cjs')(async(p,d)=>{
+ const errors=[];p.setDefaultTimeout(4000);p.on('pageerror',e=>errors.push(String(e)));
+ const file=process.argv[2]||d+'/index.html',url='file://'+file+'?test=1';
+ const run=fn=>p.evaluate(fn),wait=t=>p.waitForTimeout(t);
+ const snap=async n=>p.screenshot({path:'checks/'+n+'.png'});
+ const start=async(q='')=>{await p.goto(url+q);await p.waitForFunction(()=>window.testGame);await wait(100)};
+ const click=async selector=>p.locator(selector).click();
+ const at=async (x,y)=>p.mouse.click(x*2,y*2);
+ const drag=async(x,y,x2,y2)=>{await p.mouse.move(x*2,y*2);await p.mouse.down();await p.mouse.move(x2*2,y2*2,{steps:10});await p.mouse.up()};
+ await p.goto('file://'+file);await p.waitForFunction(()=>document.querySelector('#name').textContent);assert.equal(await run(()=>!!window.testGame),false);
+ await click('#title');assert.equal(await p.locator('#frost,#rescue,#fire,#rats,#cable').count(),0);await click('#close');await p.keyboard.press('F2');await click('#frost');await click('.action.primary');
+ assert.equal(await run(()=>document.querySelector('#day').textContent),'День 11');
+ await start();await snap('overview');console.log('load',await run(()=>[testGame.w.name, testGame.frames, document.querySelector('header').getBoundingClientRect().top]));
+ await click('[data-speed="0"]');assert.equal(await run(()=>testGame.speed),0);
+ await click('#population');await click('#body .row:first-child');assert.ok(await run(()=>!!testGame.hero));
+ await p.keyboard.press('Escape');await p.keyboard.press('F2');await click('#rescue');await click('.action.primary');await p.mouse.move(1,1);await wait(200);
+ assert.equal(await run(()=>testGame.hero?.name),'Аста');await snap('rescue');
+ console.log('disaster',await run(()=>[testGame.w.t,testGame.hero.air,testGame.hero.p,testGame.hero.sx,testGame.hero.sy]));
+ await drag(200,311,280,128);await wait(250);
+ console.log('after hand',await run(()=>[testGame.hero.p,testGame.w.metrics.rescued]));
+ assert.equal(await run(()=>testGame.hero.p),57);
+ await run(()=>testGame.run(300));assert.ok(await run(()=>testGame.w.alive.some(d=>d.name==='Аста')));
+ await start('&rescue=1');await click('[data-tool=drain]');await at(200,309);assert.ok(await run(()=>testGame.w.cells[212].drain));
+ await run(()=>testGame.run(300));assert.ok(await run(()=>testGame.w.alive.some(d=>d.name==='Аста')));
+ await start('&seed=гора-2');await click('[data-speed="0"]');await click('[data-tool=rift]');await drag(136,220,152,220);await click('[data-tool=spring]');
+ for(let i=0;i<10;i++){
+  await at(136,220);assert.equal(await run(()=>testGame.w.cells[128].spring),true);
+  await at(136,220);assert.equal(await run(()=>!!testGame.w.cells[128].spring),false);
+ }
+ await at(136,220);await at(152,220);
+ await run(()=>testGame.run(35));let before=await run(()=>testGame.w.cells[128].wet);console.log('spring under water',before);
+ await click('[data-tool=hand]');await at(136,219);assert.deepEqual(await run(()=>[testGame.w.cells[128].spring,testGame.w.cells[129].spring,testGame.w.cells[128].wet]),[false,true,before]);
+ await at(152,219);
+ const amount=()=>run(()=>testGame.w.cells.slice(128,130).reduce((a,c)=>a+c.wet,0));const after=await amount();await run(()=>testGame.run(4));assert.equal(await amount(),after);
+ await click('[data-tool=rift]');await drag(136,220,136,265);
+ assert.ok(await run(()=>testGame.w.cells[168].open&&!testGame.w.cells[168].ladder));
+ await at(136,265);assert.ok(await run(()=>testGame.w.cells[168].ladder));
+ await run(()=>testGame.run(3));assert.ok(await run(()=>testGame.w.cells[168].wet>0));
+ await run(()=>{const w=testGame.w;w.power('spring',128);w.cells[128].rubble=true;w.routeReset()});
+ await click('[data-tool=spring]');await at(136,197);assert.equal(await run(()=>testGame.w.cells[128].spring),false);
+ console.log('covered source closed, lower level received water');
+ const trapped=await amount();await click('[data-tool=heat]');await at(136,220);assert.equal(await amount(),trapped);
+ await click('[data-tool=rift]');await at(136,220);assert.ok(await run(()=>!testGame.w.cells[128].rubble));
+ const beside=await run(()=>testGame.w.cells[129].wet);
+ await click('[data-tool=heat]');await at(136,220);assert.equal(await amount(),beside);await at(152,220);assert.equal(await amount(),0);
+ await click('[data-tool=gold]');await at(408,220);assert.ok(await run(()=>testGame.w.veins.some(v=>v.p===145&&v.k==='gold')));
+ await click('[data-tool=rift]');await drag(408,220,470,220);assert.ok(await run(()=>testGame.w.cells.slice(145,150).every(c=>c.open)));
+ await click('[data-tool=hand]');await drag(await p.evaluate(()=>testGame.w.box*16+8),78,410,80);console.log('crate',await run(()=>testGame.w.drops.map(b=>b.p)));
+ assert.ok(await run(()=>testGame.w.drops.some(b=>b.p===25)));
+ await click('#audio');await click('#audio');await click('#journal');assert.ok(await p.locator('#body .row').count());await p.keyboard.press('Escape');
+ await click('#help');await click('#close');await click('[data-speed="3"]');assert.equal(await run(()=>testGame.speed),3);
+ await p.keyboard.press('h');await wait(70);await p.keyboard.press('h');
+ await run(()=>{const w=testGame.w;for(const d of w.alive)w.remove(d,'испытание')});await p.waitForSelector('#countdown');await run(()=>testGame.expire());await p.waitForFunction(()=>testGame.w.status==='alive');
+ assert.ok(await run(()=>testGame.w.seed!=='2'));
+ console.log('browser test OK', errors);assert.deepEqual(errors,[]);
+}).catch(e=>{console.error(e);process.exitCode=1})

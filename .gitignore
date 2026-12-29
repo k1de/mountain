@@ -1,0 +1,6 @@
+# Generated test output and local tools
+/checks/
+/release/
+/node_modules/
+.DS_Store
+*.log

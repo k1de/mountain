@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="version" content="0.1.0">
+<meta name="author" content="tish &amp; Astra (GPT-6.3) · 2026">
+<meta name="description" content="Наблюдайте за жизнью гномов в горе. Вмешивайтесь в судьбу поселения или дайте ему развиваться самостоятельно.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Гора помнит · Янтарный перевал</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game">
+ <canvas id="world" width="640" height="360" aria-label="Гора в разрезе. Выберите гнома или зал, чтобы узнать его историю."></canvas>
+ <header class="hud">
+  <button id="title" aria-haspopup="dialog" aria-controls="modal" aria-label="Меню экспедиции" data-hint="Код мира и новая экспедиция"><i data-icon="mountain"></i><b id="name"></b><span class="arr">▾</span></button>
+  <div id="clock" data-hint="Время года"><i data-icon="sun"></i><span id="day"></span><span id="calendar"><span id="season"></span><span id="seasonTime" role="progressbar" aria-label="Время года" aria-valuemin="0" aria-valuemax="100"></span></span></div>
+  <div id="counts">
+    <button id="population" data-hint="Жители · выбрать героя"><i data-icon="person"></i><b></b></button>
+    <button id="food" data-hint="Еда · грибы и готовые порции"><i data-icon="bread"></i><b></b></button>
+    <button id="fuel" data-hint="Топливо · уголь и торф"><i data-icon="coal"></i><b></b></button>
+    <button id="ore" data-hint="Руда · сырьё для кузницы"><i data-icon="ore"></i><b></b></button>
+  </div>
+  <nav>
+   <button id="journal" data-hint="Летопись [L] · сменить угол [Shift + L]"><i data-icon="book"></i><span>Летопись</span></button>
+   <button id="audio" data-hint="Звуки горы [M]" aria-label="Звуки горы"><i data-icon="mute"></i></button>
+   <button id="language" aria-label="Переключить на английский" data-hint="Переключить на английский">
+    <svg viewBox="0 0 24 15" aria-hidden="true" shape-rendering="crispEdges">
+     <g class="flag-ru">
+      <path fill="#fff" d="M0 0h24v15H0z"/><path fill="#2254ad" d="M0 5h24v5H0z"/><path fill="#dc3a3b" d="M0 10h24v5H0z"/>
+     </g>
+     <g class="flag-us" transform="scale(1 1.153846)">
+      <path fill="#fff" d="M0 0h24v13H0z"/>
+      <path stroke="#cd3949" d="M0 .5h24M0 2.5h24M0 4.5h24M0 6.5h24M0 8.5h24M0 10.5h24M0 12.5h24"/>
+      <path fill="#303f81" d="M0 0h11v7H0z"/>
+      <path stroke="#fff" stroke-dasharray="1 1" d="M1 1.5h9M2 3.5h7M1 5.5h9"/>
+     </g>
+    </svg>
+   </button>
+   <button id="share" aria-label="Поделиться" data-hint="Поделиться миром · с первого дня"><i data-icon="share"></i></button>
+   <button id="help" data-hint="Об игре [?]" aria-label="Об игре"><i data-icon="help"></i></button>
+   <button id="full" data-hint="На весь экран [F]" aria-label="На весь экран"><i data-icon="full"></i></button>
+  </nav>
+ </header>
+ <footer class="hud">
+  <button id="project" data-hint="Замысел крепости"><i data-icon="hammer"></i><span><b id="plan"></b><span class="rail"><span></span></span></span></button>
+  <div class="group" id="powers" aria-label="Силы">
+   <button data-tool="hand" data-hint="Перенести гнома или груз [1]"><i data-icon="hand"></i>Ладонь</button>
+   <button data-tool="rift" data-hint="Прорыть проход, поставить или убрать лестницу [2]"><i data-icon="pick"></i>Проход</button>
+   <button data-tool="spring" data-hint="Открыть или закрыть родник, заделать ключ [3]"><i data-icon="water"></i>Вода</button>
+   <button data-tool="drain" data-hint="Открыть или закрыть сток [4]"><i data-icon="drain"></i>Сток</button>
+   <button data-tool="heat" data-hint="Высушить клетку · перегрев может вызвать пожар [5]"><i data-icon="heat"></i>Жар</button>
+   <button data-tool="gold" data-hint="Сменить ресурс или убрать жилу [6]"><i data-icon="gold"></i>Жила</button>
+   <button data-tool="wrath" data-hint="Оглушить гнома, обрушить проход или прогнать крыс [7]"><i data-icon="wrath"></i>Кара</button>
+   <button data-tool="grace" data-hint="Спасти гнома, защитить зал или укрепить проход [8]"><i data-icon="grace"></i>Благодать</button>
+  </div>
+  <div id="speed" class="group" aria-label="Ход времени">
+   <button data-speed="0" aria-label="Пауза" data-hint="Приостановить или продолжить игру [Пробел]"><i data-icon="pause"></i></button>
+   <button data-speed="1" data-hint="Обычный ход времени">×1</button>
+   <button data-speed="3" data-hint="Ускорить втрое">×3</button>
+   <button data-speed="9" data-hint="Ускорить в девять раз">×9</button>
+  </div>
+ </footer>
+ <div id="notice"></div>
+ <button class="hud" id="fast" data-hint="Вернуть обычную скорость [×1]" hidden></button>
+ <button id="undo" class="hud action" data-hint="Отменить последнее действие на паузе · ⌘Z / Ctrl+Z" hidden><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 2 6l4 4M3 6h7a4 4 0 0 1 0 8H7"/></svg> Отменить</button>
+ <button id="deal" hidden></button>
+ <div id="info" hidden></div>
+ <aside id="chronicle" aria-hidden="true" hidden></aside>
+ <div id="tip" hidden></div>
+ <div id="toast" role="status" hidden></div>
+ <button id="restore" hidden>Вернуть панель</button>
+ <div id="modal" hidden><section role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+   <div class="head"><h2 id="modalTitle"></h2><button class="exit" id="close" aria-label="Закрыть">×</button></div>
+   <article id="body"></article>
+ </section></div>
+</div>
+<script src="i18n.js"></script>
+<script src="art/gora.js"></script>
+<script src="ranges.js"></script>
+<script src="life.js"></script>
+<script src="powers.js"></script>
+<script src="snowwhite.js"></script>
+<script src="world.js"></script>
+<script src="art/snow.js"></script>
+<script src="paint.js"></script>
+<script src="art/foley.js"></script>
+<script src="sound.js"></script>
+<script src="ui.js"></script>
+</body></html>
