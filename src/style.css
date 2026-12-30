@@ -38,6 +38,12 @@ i canvas{width:100%;height:auto}
 #counts .low{color:#ff8267}
 nav{gap:.27cqw}
 nav button{padding:.32cqw .38cqw;border-radius:.32cqw}
+#audio{touch-action:manipulation}
+#audio>*{pointer-events:none}
+@media (pointer:coarse){
+ #audio{min-width:4cqw;height:3.85cqw}
+ #audio i[data-icon]{width:2.35cqw}
+}
 nav i[data-icon]{width:1.78cqw}
 #language{height:2.84cqw}
 #language svg{width:1.9cqw;height:auto;box-shadow:0 .12cqw #101220}

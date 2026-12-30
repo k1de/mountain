@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://k1de.github.io/mountain/"><img src="docs/watch.svg" width="226" height="44" alt="Наблюдать · Watch"></a>
+</p>
+
 ![Крепость гномов и пять подземных ярусов · Dwarven fortress with five underground levels](docs/fortress.png)
 
 ### 🇷🇺 Гора помнит
@@ -26,4 +30,4 @@ To play offline, download [index.html](index.html) and open it in your browser.
 
 Сборка / Build · `node build.cjs`
 
-v0.1.0 · tish & Astra (GPT-6.3) · 2026
+v0.1.1 · tish & Astra (GPT-6.3) · 2026

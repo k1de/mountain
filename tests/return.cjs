@@ -7,13 +7,18 @@ require('./open.cjs')(async(p,d)=>{
   Object.defineProperty(document,'hidden',{get:()=>hidden});
   window.visibility=visible=>{hidden=!visible;document.dispatchEvent(new Event('visibilitychange'))};
   const connect=AudioNode.prototype.connect, start=AudioBufferSourceNode.prototype.start;
-  window.stats={graphs:0,loops:0};
+  const play=HTMLMediaElement.prototype.play;
+  window.stats={graphs:0,loops:0,direct:0,players:new Set()};
+  HTMLMediaElement.prototype.play=function(...args){
+   stats.players.add(this);window.player=this;
+   return play.apply(this,args)
+  };
   AudioNode.prototype.connect=function(node,...args){
-   if(node===this.context.destination){
+   if(node===this.context.destination)stats.direct++;
+   if(node instanceof MediaStreamAudioDestinationNode){
     stats.graphs++;
-    window.ac=this.context;window.meter=ac.createAnalyser();
-    const mute=ac.createGain();mute.gain.value=0;
-    connect.call(meter,mute);connect.call(mute,node);
+    window.ac=this.context;window.meter=ac.createAnalyser();window.stream=node.stream;
+    connect.call(meter,node);
     return connect.call(this,meter)
    }
    return connect.call(this,node,...args)
@@ -27,8 +32,10 @@ require('./open.cjs')(async(p,d)=>{
  await p.goto('file://'+d+'/index.html?test&seed=гора-35');
  await p.waitForFunction(()=>window.testGame);
  const hear=async()=>{
-  const t=await p.evaluate(()=>ac.currentTime);
-  await p.waitForFunction(x=>ac.state==='running'&&ac.currentTime>x+.45&&signal()>.001,t);
+  const times=await p.evaluate(()=>[ac.currentTime,player.currentTime]);
+  await p.waitForFunction(([a,b])=>ac.state==='running'&&ac.currentTime>a+.45&&signal()>.001&&
+   player.srcObject===stream&&!player.paused&&player.currentTime>b+.2,times);
+  A.ok(await p.evaluate(()=>stats.direct===0&&stats.players.size===stats.graphs));
  };
  await p.click('#audio');await hear();
  await p.keyboard.press('Space');await p.waitForTimeout(500);
@@ -45,7 +52,7 @@ require('./open.cjs')(async(p,d)=>{
  const snapshot=await p.evaluate(()=>{visibility(false);visibility(true);return stats.loops});
  await p.waitForTimeout(420);
  A.equal(await p.evaluate(()=>stats.loops),snapshot);
- A.equal(await p.evaluate(()=>signal()),0);
+ A.ok(await p.evaluate(()=>player.paused&&signal()<.00001));
  // A closed graph must be replaced on foregrounding, never stacked.
  await p.click('#audio');await hear();
  await p.evaluate(async()=>{visibility(false);await ac.close();visibility(true)});

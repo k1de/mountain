@@ -29,5 +29,29 @@ require('./open.cjs')(async(p,d)=>{
  });
  console.log('Ladder',test);
  A.ok(test.side&&test.same&&test.even);A.equal(test.fall,3);A.ok(test.range[0]>=1&&test.range[0]<=test.range[1]&&test.range[1]<test.level);
- await p.keyboard.press('h');await p.screenshot({path:'checks/ladder-water.png'});A.deepEqual(errors,[])
+ await p.keyboard.press('h');await p.screenshot({path:'checks/ladder-water.png'});
+ // Check the rendered joins, including a reinforced section in each shaft.
+ const shafts=await p.evaluate(()=>{
+  const g=testGame,w=g.w,columns=[w.shaft,w.shaft+6];
+  w.rooms=[];w.arch=[];w.veins=[];w.drops=[];w.fx=[];w.plan=null;
+  for(const x of columns)for(let f=1;f<=5;f++){
+   Object.assign(w.cells[40*f+x],{open:true,ladder:true,prop:f===2,wet:0,fall:0,spring:false})
+  }
+  w.changed=true;g.refresh();
+  const ctx=document.querySelector('#world').getContext('2d');
+  return columns.map(x=>{
+   const strip=ctx.getImageData(x*16,Paint.F,16,5*Paint.STEP).data;
+   const column=i=>Array.from({length:5*Paint.STEP},(_,y)=>strip[4*(16*y+i)]>120?'1':'0').join('');
+   return {rungs:column(8),left:column(4),right:column(12)}
+  })
+ });
+ for(const s of shafts){
+  // Skip the top rung without shifting the others. Only the last flight reaches the floor.
+  const flight='0000'+'1100'.repeat(10);
+  A.equal(s.rungs,(flight+'00').repeat(4)+flight+'11');
+  A.equal(s.left,('000'+'1'.repeat(40)+'000').repeat(4)+'000'+'1'.repeat(43));
+  A.equal(s.right,s.left)
+ }
+ A.deepEqual(errors,[]);
+ console.log('Ladders · five floors, clear joins and full bottom rungs OK')
 }).catch(e=>{console.error(e);process.exitCode=1})

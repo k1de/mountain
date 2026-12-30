@@ -76,15 +76,15 @@ function audioIcon(){
 function soundFault(){
  loud=false;
  try{sound?.enable(false)}catch{}
- audioIcon();toast(tr('Звук недоступен · нажмите M, чтобы попробовать снова'))
+ audioIcon();toast(tr('Звук недоступен · нажмите на динамик ещё раз'))
 }
 function cue(type,p){if(loud)try{sound.play(type,p)}catch{soundFault()}}
 function strike(d){if(loud)try{sound.strike(d)}catch{soundFault()}}
 function toggleAudio(){
  try{
   if(!sound||sound.closed)sound=MountainSound.open();
-  loud=!loud;sound.enable(loud);audioIcon();
-  toast(loud?tr('Звук включён'):tr('Звук выключен'))
+  loud=!loud;sound.enable(loud,()=>toast(tr('Звук включён')));audioIcon();
+  if(!loud)toast(tr('Звук выключен'))
  }catch{soundFault()}
 }
 function wakeAudio(gesture=false){
@@ -829,7 +829,7 @@ let hiddenAt=null;
 function leave(){
  if(hiddenAt===null)hiddenAt=performance.now();
  cancel();
- try{sound?.quiet()}catch{soundFault()}
+ try{sound?.sleep()}catch{soundFault()}
 }
 function resume(){
  if(document.hidden)return;
@@ -844,7 +844,7 @@ document.addEventListener('visibilitychange',()=>document.hidden?leave():resume(
 window.addEventListener('pageshow',resume);
 window.addEventListener('pagehide',leave);
 window.addEventListener('focus',resume);
-for(const type of ['pointerdown','keydown','touchend'])document.addEventListener(type,()=>wakeAudio(true),{capture:true,passive:true});
+for(const type of ['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(type,()=>wakeAudio(true),{capture:true,passive:true});
 function render(dt=0){
  const live=speed&&!lock&&!document.hidden&&w.status==='alive';
  const elapsed=live?dt*Math.min(1.4,1+.11*(speed-1)):0;

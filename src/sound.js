@@ -1,5 +1,5 @@
 'use strict';
-// Close impacts, the tools' resonances and a shared stone room. No network or audio work until M.
+// Close impacts, the tools' resonances and a shared stone room. Audio starts on demand.
 const MountainSound=(()=>{
  const raw=typeof GoraFoley!=='undefined'?GoraFoley:require('./art/foley.js');
  function unpack(s){
@@ -184,6 +184,36 @@ const MountainSound=(()=>{
   if(kind==='deliver'||kind==='supplyEnd')return item&&[materials[item]||'crate',.62];
   return ends[kind]
  }
+ // Unlock a single player on the first gesture. It receives the whole
+ // stereo mix so footsteps and strikes can't cut each other off.
+ function mediaOutput(ac,out){
+  const player=new Audio(),sink=ac.createMediaStreamDestination();
+  player.srcObject=sink.stream;
+  out.connect(sink);
+  let previous,request=0,ready=false;
+  function wake(){
+   if(!player.paused)return;
+   // Ask iOS for media volume only while sound is enabled in the foreground.
+   try{
+    const session=navigator.audioSession;
+    if(session&&previous===undefined){
+     previous=session.type;session.type='playback'
+    }
+   }catch{}
+   // The stream is silent until play() succeeds. If the browser denies a
+   // background resume, the next gesture unlocks this same element.
+   const id=++request;ready=false;
+   player.play().then(()=>{if(id===request)ready=true}).catch(()=>{})
+  }
+  function sleep(){
+   ++request;ready=false;player.pause();
+   if(previous!==undefined){
+    try{navigator.audioSession.type=previous}catch{}
+    previous=undefined
+   }
+  }
+  return {wake,sleep,get ready(){return ready&&!player.paused}}
+ }
  function open(){
   const Context=window.AudioContext||window.webkitAudioContext;
   const ac=new Context({latencyHint:'interactive'}),out=ac.createGain(),scene=ac.createGain();
@@ -196,7 +226,8 @@ const MountainSound=(()=>{
   scene.gain.value=0;scene.connect(guard);scene.connect(space);space.connect(guard);
   guard.threshold.value=-13;guard.knee.value=9;guard.ratio.value=5;
   guard.attack.value=.005;guard.release.value=.15;
-  guard.connect(out);out.gain.value=0;out.connect(ac.destination);
+  guard.connect(out);out.gain.value=0;
+  const media=mediaOutput(ac,out);
   let enabled=false,playing=false,density=1,world,arrived,visitor,fled,seen=0,water=0,tick=-1,bed;
   let rainBuffer,rain,hoist;
   function buffer(kind,v){
@@ -263,7 +294,7 @@ const MountainSound=(()=>{
    const moving=voice(dir<0?'up':'down',p,.80/Math.sqrt(1+.12*(speed-1)),rate,scene);
    hoist={...moving,dir,until:ac.currentTime+moving.src.buffer.duration/rate-.052}
   }
-  function audible(){return enabled&&ac.state==='running'&&!document.hidden}
+  function audible(){return enabled&&ac.state==='running'&&!document.hidden&&media.ready}
   function play(kind,p=19,volume=1){
    if(!audible())return;
    const now=ac.currentTime;
@@ -279,27 +310,32 @@ const MountainSound=(()=>{
   }
   // A page returning to the foreground can have a suspended or interrupted
   // context. Retry on a real gesture too if the browser blocks auto-resume.
-  let retryAfter=0,confirm=false;
+  let retryAfter=0,confirm=null,clock=0,checkAt=0,restarting=false;
   function wake(gesture=false){
-   if(!enabled||document.hidden||ac.state==='running'||ac.state==='closed')return;
+   if(!enabled||document.hidden||ac.state==='closed')return;
    const now=performance.now();
    if(!gesture&&now<retryAfter)return;
+   media.wake();
+   if(ac.state==='running')return;
    retryAfter=now+1200;
    // Never hold the game or its mute button hostage to a pending resume().
    ac.resume().catch(()=>{})
   }
+  function sleep(){
+   confirm=null;checkAt=0;restarting=false;retryAfter=0;
+   media.sleep();quiet()
+  }
   ac.onstatechange=()=>{
-   if(ac.state==='running'){
-    retryAfter=0;
-    if(confirm&&audible()){confirm=false;play('click',19,.64)}
-   }else quiet()
+   if(ac.state==='closed')sleep();
+   else if(ac.state==='running')retryAfter=0;
+   else quiet()
   };
-  function enable(on){
+  function enable(on,onStarted){
    enabled=on;
    out.gain.setTargetAtTime(on?1.16:0,ac.currentTime,.009);
-   if(!on){confirm=false;quiet();return}
-   wake(true);confirm=!audible();
-   if(!confirm)play('click',19,.64)
+   if(!on){sleep();return}
+   if(onStarted)confirm={onStarted,until:performance.now()+3000};
+   wake(true)
   }
   function quiet(){
    if(!playing)return;
@@ -314,9 +350,24 @@ const MountainSound=(()=>{
   }
   const spacing={purr:2,distress:1.75,thunder:4,mew:.72,squeak:.38};
   function hear(w,speed,events=[]){
+   if(!enabled||document.hidden)return;
+   const now=performance.now(),time=ac.currentTime;
+   if(confirm&&now>confirm.until&&!audible())throw Error('Audio start timed out');
+   if(ac.state!=='running'){quiet();wake();return}
+   // WebKit can report "running" while its rendering clock is frozen.
+   if(now>=checkAt){
+    if(checkAt&&clock===time){
+     quiet();
+     if(restarting){ac.close().catch(()=>{});throw Error('Audio clock stopped')}
+     restarting=true;checkAt=now+1200;
+     ac.suspend().then(()=>{if(enabled&&!document.hidden)wake(true)}).catch(()=>{});
+     return
+    }
+    clock=time;checkAt=now+750;restarting=false
+   }
+   if(!audible()){quiet();return}
+   if(confirm){confirm.onStarted();confirm=null;play('click')}
    if(!speed){quiet();return}
-   if(!audible()){quiet();wake();return}
-   const time=ac.currentTime;
    if(world!==w){
     quiet();world=w;seen=w.serial;water=0;tick=-1;seq.clear();last.clear();
     visitor=w.visitor;fled=visitor?.fled;
@@ -387,7 +438,7 @@ const MountainSound=(()=>{
    }
    seen=w.serial
   }
-  return {play,enable,hear,strike,quiet,wake,get closed(){return ac.state==='closed'}}
+  return {play,enable,hear,strike,sleep,wake,get closed(){return ac.state==='closed'}}
  }
 
  return {open,make,actionCue,kinds:Object.keys(cues)}

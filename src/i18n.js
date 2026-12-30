@@ -671,7 +671,7 @@ const MountainText=(()=>{
   "Спасти запасы": "Save the food",
   "Сохранить уголь": "Save the coal",
   "Вернуть подъёмник в строй": "Get the lift running again",
-  "Звук недоступен · нажмите M, чтобы попробовать снова": "Sound unavailable · press M to retry",
+  "Звук недоступен · нажмите на динамик ещё раз": "Sound unavailable · tap the speaker to retry",
   "Звук включён": "Sound on",
   "Звук выключен": "Sound off",
   "Сломана ось · перенесите гнома к телеге": "Broken axle · move a dwarf to the wagon",

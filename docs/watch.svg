@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="226" height="44" viewBox="0 0 226 44">
+  <title>Наблюдать · Watch</title>
+  <g shape-rendering="crispEdges">
+    <path fill="#161524" d="M6 0h214v3h3v3h3v32h-3v3h-3v3H6v-3H3v-3H0V6h3V3h3z"/>
+    <path fill="#a5542a" d="M8 3h210v3h5v30h-5v5H8v-5H3V6h5z"/>
+    <path fill="#ffcf73" d="M8 3h210v3h5v27h-5v4H8v-4H3V6h5z"/>
+    <path fill="#ffedc8" d="M8 3h210v3H8zM3 6h3v24H3z"/>
+    <path fill="#302235" d="M14 18h3v-3h4v-3h12v3h4v3h3v5h-3v3h-4v3H21v-3h-4v-3h-3z"/>
+    <path fill="#ffedc8" d="M18 18h4v-3h10v3h4v5h-4v3H22v-3h-4z"/>
+    <path fill="#302235" d="M23 16h8v9h-8z"/>
+    <path fill="#fff" d="M24 16h3v3h-3z"/>
+  </g>
+  <text x="128" y="26" text-anchor="middle" fill="#302235" font-family="Arial, sans-serif" font-weight="bold" font-size="17">Наблюдать · Watch</text>
+</svg>

@@ -515,13 +515,27 @@ const Paint=(()=>{
    }
   }
  }
+ // Cache three complete tiles. A terminal flight reaches the floor.
+ let flight;
+ function ladderFlight(){
+  if(!flight){
+   const {w,h}=Gora.sprites.ladder;
+   flight=make(w,Math.ceil(STEP/h)*h);
+   const strip=flight.getContext('2d');
+   for(let y=0;y<flight.height;y+=h)Gora.frame(strip,'ladder',0,y)
+  }
+  return flight
+ }
  function connections(){
   for(const c of w.cells){
    if(!c.open||Y(c.p)===0)continue;
    const p=c.p,x=cx(p),y=fy(p);
    if(c.ladder){
-    rect(x-7,y-STEP-1,15,STEP,'#120f21');
-    for(let i=1;i<=3;i++)s('ladder',x-8,y-i*16+1);
+    const strip=ladderFlight(),below=w.cells[p+40],top=y-STEP-1;
+    // Skip one rung at the top. Keep the bottom rung only at the foot of the ladder.
+    const skip=4,h=(below?.open&&below.ladder?STEP-2:strip.height)-skip;
+    rect(x-7,top,15,STEP,'#120f21');
+    ctx.drawImage(strip,0,skip,strip.width,h,x-8,top+skip,strip.width,h);
     if(X(p)===w.shaft){rect(x-10,y-STEP,2,STEP,'#633537');rect(x+8,y-STEP,2,STEP,'#633537');if(w.get('lift'))rect(x-6,y-STEP,1,STEP,'#8e7358')}
     if(c.prop)for(const edge of [x-8,x+6]){
      rect(edge,y-32,2,4,'#756680');rect(edge,y-32,2,1,'#c4b39b');px(edge,y-30,'#ffd181')
