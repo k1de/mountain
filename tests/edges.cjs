@@ -54,11 +54,11 @@ function denied(){
 function cases(){
  const outcomes=[];
  for(const a of ['wait','hand','drain']){
-  const w=new World('гора-236').run(1027);const f=w.alive.find(d=>d.name==='Аста'),b=f.done;
+  const w=new World('гора-369').run(989);const f=w.alive.find(d=>d.name==='Тильда'),b=f.done;
   if(a==='hand'){w.grab(f);w.release(w.get('beds').p)}
-  if(a==='drain')w.power('drain',212);
+  if(a==='drain')w.power('drain',218);
   w.run(300);if(a!=='wait')assert(f.done>b&&!f.gone);
-  outcomes.push({action:a,died:!!f.gone,delta:f.done-b,ore:w.stock.ore,population:w.alive.length,water:w.cells.slice(212,222).reduce((n,c)=>n+c.wet,0),cargo:w.alive.filter(d=>d.cargo).map(d=>[d.name,d.cargo.k,d.cargo.n])})
+  outcomes.push({action:a,died:!!f.gone,delta:f.done-b,ore:w.stock.ore,population:w.alive.length,water:w.cells.slice(218,228).reduce((n,c)=>n+c.wet,0),cargo:w.alive.filter(d=>d.cargo).map(d=>[d.name,d.cargo.k,d.cargo.n])})
  }
  return outcomes
 }

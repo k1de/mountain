@@ -29,12 +29,12 @@ require('./open.cjs')(async(p,d)=>{
  await press('Control+z');A.deepEqual(await facts(),start);A.ok(await p.isHidden('#undo'));
  await press('6');await at(408,220);A.notDeepEqual(await facts(),start);await click('#undo');A.deepEqual(await facts(),start);
  await press('1');await drag(await p.evaluate(()=>testGame.w.box*16+8),78,410,80);A.ok((await facts()).drops.includes(25));await click('#undo');A.deepEqual(await facts(),start);
- await init('гора-236',1027);
- const flood=await facts();await drag(200,311,280,128);A.equal((await facts()).metrics.rescued,1);
+ await init('гора-369',989);
+ const flood=await facts();await drag(296,311,280,128);A.equal((await facts()).metrics.rescued,1);
  await click('#undo');A.deepEqual(await facts(),flood);
- await drag(200,311,8,312);A.deepEqual(await facts(),flood);A.ok(await p.isHidden('#undo'));
- await p.mouse.move(400,622);await p.mouse.down();await p.mouse.move(640,510);await press('Escape');await p.mouse.up();A.deepEqual(await facts(),flood);
- await press('8');await at(200,311);A.equal((await facts()).metrics.rescued,1);await click('#undo');A.deepEqual(await facts(),flood);
+ await drag(296,311,8,312);A.deepEqual(await facts(),flood);A.ok(await p.isHidden('#undo'));
+ await p.mouse.move(592,622);await p.mouse.down();await p.mouse.move(640,510);await press('Escape');await p.mouse.up();A.deepEqual(await facts(),flood);
+ await press('8');await at(296,311);A.equal((await facts()).metrics.rescued,1);await click('#undo');A.deepEqual(await facts(),flood);
  await init('гора-53',636);
  const invade=await facts();await press('7');await at(360,158);A.equal((await facts()).incident,undefined);
  await click('#undo');A.deepEqual(await facts(),invade);

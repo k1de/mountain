@@ -63,12 +63,12 @@ function hour(seed){
  return result
 }
 function flood(action){
- const w=new World('гора-236').run(1027),f=w.alive.find(d=>d.name==='Аста');
- assert(f.air>0);assert.equal(f.p,212);
+ const w=new World('гора-369').run(989),f=w.alive.find(d=>d.name==='Тильда');
+ assert(f.air>0);assert.equal(f.p,218);
  if(action==='hand'){w.grab(f);w.release(w.get('beds').p)}
- if(action==='drain')assert(w.power('drain',212));
+ if(action==='drain')assert(w.power('drain',218));
  w.run(30);
- const water=w.cells.slice(207,212).reduce((a,c)=>a+c.wet,0);
+ const water=w.cells.slice(213,218).reduce((a,c)=>a+c.wet,0);
  w.run(270);
  assert.equal(!!f.gone,action==='wait');
  return {action,changes:w.events.filter(e=>e.title==='Верёвка'||e.title==='Беда').map(e=>[e.t,e.text]),wetAfter300:w.cells.filter(c=>c.wet).length,drains:w.cells.filter(c=>c.drain).length,delivery:w.metrics.relays,stock:w.stock,workingAgain:f.done,waterAfter30:water,outcome:f.gone||'спасён',population:w.alive.length,ore:w.stock.ore,trade:w.metrics.trade,carrying:w.alive.filter(d=>d.cargo).length}
@@ -108,7 +108,7 @@ function depleted(){
  return {...delta,flips:w.flips-f}
 }
 function winter(a){
- const w=new World('гора-3').run(1241);
+ const w=new World('гора-3').run(1252);
  assert.equal(w.stock.food+w.stock.soup+w.stock.fuel,0);assert.equal(w.alive.length,9);
  if(a)w.power('spring',w.get('farm').p);w.run(20);if(a)w.power('spring',w.get('farm').p);w.run(3600-w.t);
  return [a,w.status,w.t,w.alive.length]
@@ -118,6 +118,6 @@ const replay=hour('start-7');assert.deepEqual(rows[6],replay);
 const outcomes=['wait','hand','drain'].map(flood),frost=[winter(false),winter(true)],late=depleted();
 waterCheck();carry();
 console.log('outcomes',outcomes,'winter',frost,'late',late);
-assert.deepEqual(frost,[[false,'ruins',1363,0],[true,'alive',3600,10]]);
+assert.deepEqual(frost,[[false,'ruins',1446,0],[true,'alive',3600,10]]);
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify({files,rows,outcomes,frost,late},null,2));
 console.log('PASS')

@@ -27,6 +27,83 @@ const forecasts=[
 ];
 const tale=typeof module!=='undefined'?require('./snowwhite.js'):SnowTale;
 const ranges=(typeof module!=='undefined'?require('./ranges.js'):makeRanges)({W,cell,X,Y});
+// Resolve the whole shaft once per tick. The route and the next landing belong
+// to each passenger, not to the first dwarf processed in the population loop.
+const liftCapacity=3;
+function serveLift(w,calls){
+ const pos=w.liftPos,steps=w.wheel?2:3;
+ const lift=w.incident?.kind!=='cable'&&w.activeRoom('lift');
+ const travel=floors=>Math.ceil(Math.abs(floors)*steps-1e-6);
+ const canWait=(r,delay)=>!r.urgent&&delay+steps<r.frames;
+ const ready=calls.filter(r=>r.d.job===r.job&&w.safe(r.q)&&w.cells[Math.max(r.d.p,r.q)].ladder);
+ // Keep moving through intermediate stops. Otherwise prefer the nearest useful call.
+ const queue=ready.filter(r=>!r.d.stairs&&(r.aboard||r.floor===pos||canWait(r,travel(r.floor-pos))));
+ queue.sort((a,b)=>Number(b.aboard)-Number(a.aboard)||Math.abs(a.floor-pos)-Math.abs(b.floor-pos)||
+  Number(b.through)-Number(a.through)||Number(b.urgent)-Number(a.urgent)||a.job.start-b.job.start||a.d.id-b.d.id);
+ const lead=lift&&queue[0],passengers=[],waiting=new Set();
+ if(lead){
+  const boarding=lead.aboard||lead.floor===pos;
+  const target=boarding?Y(lead.q):lead.floor;
+  const dir=Math.sign(target-pos);
+  const landing=dir>0?Math.floor(pos)+1:Math.ceil(pos)-1;
+  const next=travel(landing-pos)<=1?landing:pos+dir/steps;
+  // A passenger at the last stop may not jump onto a departing car.
+  if(boarding)for(const r of queue){
+   if(passengers.length===liftCapacity)break;
+   if((r.aboard||r.floor===pos)&&r.d.p===lead.d.p&&r.q===lead.q)passengers.push(r)
+  }
+  // Also catch a climber when the empty car is headed to a call. Require an
+  // actual crossing this tick on the same flight, in the same direction.
+  for(const r of ready){
+   if(passengers.length===liftCapacity)break;
+   if(r.d.stairs&&Y(r.q)===landing&&landing-r.floor===dir&&
+      r.phase>=(pos-r.floor)*dir-1e-6&&r.end<1&&r.end<=(next-r.floor)*dir+1e-6)passengers.push(r)
+  }
+  // No repeated extensions. Only hold at a landing for a visible approach
+  // when the time saved on the stairs exceeds everybody's combined delay.
+  const hold=boarding&&pos===lead.floor&&passengers.length<liftCapacity&&!passengers.some(r=>r.urgent||r.d.stairs)&&
+   (w.liftHold==null||w.tick-w.liftHold<2)&&w.people.some(d=>{
+    const m=d.motion;
+    if(!m||m.ride||m.q!==lead.d.p||!d.job||d.gone||d.air||d.stun>w.t||d===w.held?.d)return false;
+    const delay=m.end>=1?1:2;
+    return m.end+(m.end-m.phase)>=1-1e-6&&delay+(w.liftHold==null?0:w.tick-w.liftHold)<=2&&
+     delay*passengers.length+steps<Math.ceil(walkPace(d,true,false)/DT)&&w.path(m.q,d.job.p)?.[0]===lead.q
+   });
+  if(hold){
+   w.liftHold??=w.tick;
+   for(const r of passengers)waiting.add(r)
+  }else{
+   w.liftHold=null;
+   w.liftMoved=true;w.liftPos=next;
+   if(passengers.length&&next===landing){
+    w.use(lift);if(w.wheel)w.use(w.get('mill'))
+   }
+   for(const r of queue){
+    if(passengers.includes(r)||!canWait(r,travel(r.floor-pos)))continue;
+    const stop=lead.path.indexOf(r.d.p);
+    const onRoute=boarding&&passengers.length<liftCapacity&&stop>=0&&lead.path[stop+1]===r.q&&r.q-r.d.p===dir*W;
+    if((!boarding&&r.floor===target)||onRoute)waiting.add(r)
+   }
+  }
+ }else w.liftHold=null;
+ for(const r of ready){
+  const {d,q,job}=r;
+  const i=passengers.indexOf(r);
+  if(i<0&&!waiting.has(r)){
+   w.walkEdge(d,q,r.phase,r.end,r.pace,true,r.urgent);
+   continue
+  }
+  d.active='idle';d.stairs=false;d.pace=0;d.stats.road+=DT;job.progress=w.t;
+  if(waiting.has(r)){d.riding=false;continue}
+  const offset=(i-(passengers.length-1)/2)*(passengers.length===2?10:7);
+  d.motion={from:d.p,q,ride:true,offset};
+  d.riding=w.liftPos!==Y(q);
+  if(!d.riding)d.p=q
+ }
+}
+function walkPace(d,vertical,urgent,rail=false){
+ return (vertical?1.55:rail?.32:.44)*(d.cargo?1.25:1)*(urgent?.72:d.trait==='резвый'?.84:1)
+}
 class World{
  constructor(seed='янтарь'){
   this.seed=seedCode(seed)||'янтарь';
@@ -711,7 +788,20 @@ class World{
    this.event('Наследство',heir.name+' принимает инструмент наставника · '+d.name,heir.p)
   }
  }
- stepPerson(d,events){
+ walkEdge(d,q,phase,end,pace,vertical,urgent){
+  d.riding=false;d.stairs=vertical;
+  d.active=vertical?'climb':urgent?'run':d.cargo?(d.cargo.k==='food'?'carryFood':d.cargo.k==='fuel'?'carryFuel':'carryOre'):'walk';
+  if(!vertical)d.face=Math.sign(q-d.p);
+  d.motion={q,from:d.p,phase,end};
+  d.pace+=DT;d.stats.road+=DT;
+  if(d.pace>=pace){
+   const c=this.cells[d.p];
+   if(c.rail&&c.trips>70)c.rail=false;
+   c.trips=(c.trips||0)+1;d.pace-=pace;d.p=q;d.job.progress=this.t;
+   d.stairs=false
+  }
+ }
+ stepPerson(d,events,calls){
   if(d.gone||this.held?.d===d)return;
   const previous=d.motion;
   d.px=X(d.p);d.py=Y(d.p);d.motion=null;d.rest-=DT;
@@ -763,30 +853,7 @@ class World{
    }
    const q=path[0],vertical=Y(q)!==Y(d.p);
    const urgent=['rescue','axle','respond','flee','douse'].includes(j.kind)||j.kind==='eat'&&d.hunger>85;
-   // An empty car must travel to the landing before boarding. Never switch mid-climb.
-   const stop=Y(d.p),distance=Math.abs(this.liftPos-stop);
-   const aboard=this.liftD===d&&d.riding;
-   const lift=this.incident?.kind!=='cable'&&vertical&&X(q)===this.shaft&&this.activeRoom('lift')&&!d.stairs&&!this.liftMoved&&
-    (!this.liftD||this.liftD===d)&&(aboard||distance<.001||!urgent&&(d.cargo||distance<=1.5));
-   if(lift){
-    this.liftMoved=true;this.liftD=d;d.pace=0;d.stats.road+=DT;
-    d.riding=!!(aboard||distance<.001);
-    const target=d.riding?Y(q):stop,delta=target-this.liftPos;
-    const step=DT/(this.wheel?.5:.75);
-    this.liftPos=Math.abs(delta)<=step+.00001?target:this.liftPos+Math.sign(delta)*step;
-    j.progress=this.t;
-    if(d.riding){
-     d.motion={from:d.p,q,ride:true};
-     if(this.liftPos===target){
-      d.p=q;d.riding=false;this.use(this.activeRoom('lift'));if(this.wheel)this.use(this.get('mill'))
-     }
-    }
-    return
-   }
-   d.riding=false;d.stairs=vertical;
-   d.active=vertical?'climb':urgent?'run':d.cargo?(d.cargo.k==='food'?'carryFood':d.cargo.k==='fuel'?'carryFuel':'carryOre'):'walk';
-   if(!vertical)d.face=Math.sign(q-d.p);
-   const pace=(vertical?1.55:c.rail?.32:.44)*(d.cargo?1.25:1)*(urgent?.72:d.trait==='резвый'?.84:1);
+   const pace=walkPace(d,vertical,urgent,c.rail);
    // A straight run may continue into the next tile in the same tick.
    // Split the final approach to a turn or a workplace between remaining ticks.
    const straight=path[1]===q+(q-d.p);
@@ -795,13 +862,11 @@ class World{
    const frames=Math.max(1,Math.ceil((pace-d.pace)/DT));
    const end=straight&&pace>=DT?(d.pace+DT)/pace:
      d.pace+DT>=pace?1:phase+(1-phase)/frames;
-   d.motion={q,from:d.p,phase,end};
-   d.pace+=DT;d.stats.road+=DT;
-   if(d.pace>=pace){
-    if(c.rail&&c.trips>70)c.rail=false;
-    c.trips=(c.trips||0)+1;d.pace-=pace;d.p=q;j.progress=this.t;
-    d.stairs=false;
-   }
+   if(calls&&vertical&&X(q)===this.shaft){
+    const aboard=d.riding&&previous?.ride&&previous.q===q&&previous.from===d.p;
+    const through=previous?.ride&&previous.q===d.p&&q-d.p===d.p-previous.from;
+    calls.push({d,q,job:j,path,urgent,phase,end,pace,frames,floor:Y(d.p),aboard:!!aboard,through:!!through})
+   }else this.walkEdge(d,q,phase,end,pace,vertical,urgent);
    return
   }
   if(j.kind==='raise'&&!j.team.paid){
@@ -1006,7 +1071,7 @@ class World{
     let risk=0;
     if(kind==='rats')risk=Math.min(3,(this.stock.food+this.stock.soup)/6);
     if(kind==='fire'&&this.stock.fuel&&this.cells[room.p].wet<2)risk=.6+Number(room.hot>this.t)+Math.min(1,room.wear/15);
-    if(kind==='cable'&&room.use&&!this.liftD?.riding)risk=.55+room.wear/9;
+    if(kind==='cable'&&room.use&&!this.people.some(d=>d.riding))risk=.55+room.wear/9;
     return risk*(last?.kind===kind?.24:1)
    });
    const total=weights.reduce((a,b)=>a+b,0);
@@ -1190,10 +1255,11 @@ class World{
   }
   this.emergency=this.people.some(d=>d.air);
   this.notify(events);
-  for(const d of this.people)this.stepPerson(d,events);
+  const calls=this.incident?.kind!=='cable'&&this.activeRoom('lift')?[]:null;
+  for(const d of this.people)this.stepPerson(d,events,calls);
+  if(calls?.length)serveLift(this,calls);else this.liftHold=null;
   if(this.tale)tale.step(this,events);
   this.glade(events);for(const cat of this.cats)this.catStep(cat,events);
-  if(!this.liftMoved)this.liftD=null;
   if(!this.people.some(d=>!d.gone)){
    this.status='ruins';this.event('Тишина','Последний очаг погас. '+(this.past.at(-1)?.reason||''),this.gate,true)
   }

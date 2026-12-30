@@ -26,10 +26,10 @@ require('./open.cjs')(async(p,d)=>{
  await load('seed=гора-35&t=01:00:00.25');A.deepEqual((await state()).slice(0,3),['35',3600.25,0]);
  await load('seed=гора-35&t=0');A.deepEqual((await state()).slice(0,3),['35',0,0]);
  await load('seed=гора-35&t=1:75');A.ok((await state())[1]<2);A.equal((await state())[2],1);
- await load('seed=гора-3&t=3600');A.deepEqual((await state()).slice(0,3),['3',1363,0]);
+ await load('seed=гора-3&t=3600');A.deepEqual((await state()).slice(0,3),['3',1446,0]);
  A.equal(await p.textContent('#modalTitle'),'Очаг погас');A.equal(await p.locator('#countdown').count(),0);
- await load('rescue=1');A.equal((await state())[1],1027);A.equal(await p.evaluate(()=>testGame.hero.name),'Аста');
- await load('rescue=1&t=01:45.74');A.deepEqual((await state()).slice(0,3),['236',105.5,0]);
+ await load('rescue=1');A.equal((await state())[1],989);A.equal(await p.evaluate(()=>testGame.hero.name),'Тильда');
+ await load('rescue=1&t=01:45.74');A.deepEqual((await state()).slice(0,3),['369',105.5,0]);
  await p.goto(file+'?test&seed=гора-35&t=18000');
  await p.getByText('Остановиться здесь',{exact:true}).click();await p.waitForFunction(()=>window.testGame);
  const stop=await state();A.ok(stop[1]>0&&stop[1]<18000);A.equal(stop[2],0);

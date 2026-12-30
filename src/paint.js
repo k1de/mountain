@@ -681,7 +681,7 @@ const Paint=(()=>{
   for(const d of w.people){
    if(d.gone||w.held?.d===d){positions.delete(d);continue}
    const m=d.motion;
-   d.sx=m?cx(m.from)+(cx(m.q)-cx(m.from))*(m.end??1):cx(d.p);
+   d.sx=m?cx(m.from)+(cx(m.q)-cx(m.from))*(m.end??1)+(m.offset||0):cx(d.p);
    d.sy=m?.ride?fl(w.liftPos):m?fy(m.from)+(fy(m.q)-fy(m.from))*m.end:fy(d.p);
    if(!m){
     const a=crowd.get(d.p)||[];a.push(d);crowd.set(d.p,a)

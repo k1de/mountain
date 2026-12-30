@@ -92,7 +92,7 @@ console.log(report)
 
 // Cancelling a grab and landing in more water must not buy another rescue timer.
 {
- const w=new World('гора-236').run(1027);
+ const w=new World('гора-369').run(989);
  const f=w.alive.find(d=>d.air);
  w.run(24);A.ok(f.air>20);
  const left=f.air,signal=f.sos;

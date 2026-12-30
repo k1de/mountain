@@ -152,7 +152,6 @@ function mountainPowers({X,Y,W,stages,titles}){
      // An interrupted climb ends at the original landing.
      for(const d of this.people)if(d.motion&&Math.abs(d.motion.q-d.motion.from)===W&&Math.max(d.motion.q,d.motion.from)===p){
       d.motion=null;d.pace=0;d.stairs=d.riding=false;
-      if(this.liftD===d)this.liftD=null
      }
      for(const cat of this.cats)if(cat.edge&&Math.abs(cat.edge.to-cat.p)===W&&Math.max(cat.edge.to,cat.p)===p){
       cat.edge=null;cat.x=X(cat.p);cat.y=Y(cat.p)

@@ -4,13 +4,13 @@
 const SnowTale=(()=>{
  const clearing=29,apple=30;
  const founders=[
-  ['Звонарь','mine','Слышит хрусталь сквозь породу'],
-  ['Шмыг','dig','Быстрее всех прокладывает штреки'],
-  ['Клёпка','smith','За один присест точит целую связку кирок'],
-  ['Сморчок','harvest','Знает, где прячутся грибы'],
-  ['Щепка','build','Собирает сруб без единого гвоздя'],
-  ['Поварёшка','cook','Варит похлёбку до конца смены'],
-  ['Вьюк','deliver','Разгружает партию в один приём']
+  ['Умник','mine','Слышит хрусталь сквозь породу'],
+  ['Ворчун','dig','Быстрее всех прокладывает штреки'],
+  ['Тихоня','smith','За один присест точит целую связку кирок'],
+  ['Чихун','harvest','Знает, где прячутся грибы'],
+  ['Соня','build','Собирает сруб без единого гвоздя'],
+  ['Весельчак','cook','Варит похлёбку до конца смены'],
+  ['Простачок','deliver','Разгружает партию в один приём']
  ];
  const offerings=[
   'Прислушивается к звону хрусталя',
@@ -190,6 +190,25 @@ const SnowTale=(()=>{
   w.effect(clearing,'grace')
  }
  function canWake(f,p){return (f.stage==='sleep'||f.stage==='vigil'||f.stage==='thaw')&&Math.abs(p-clearing)<=1}
+ // Count new neighbours in simulation time so a replay and a live view agree.
+ function greet(w){
+  const f=w.tale;
+  if(!['arrival','welcome','home','bloom','life'].includes(f.stage)){
+   f.near=[];f.smileUntil=0;return
+  }
+  const near=[];
+  if(Number.isInteger(f.y)){
+   for(const d of w.people){
+    if(d.gone||d.air||d.stun>w.t||d===w.held?.d||d.riding||d.stairs||d.active==='sleep')continue;
+    if(Math.floor(d.p/40)===f.y&&Math.abs(d.p%40-f.x)<=1.5)near.push(d.id)
+   }
+   for(const c of w.cats)if(c.y===f.y&&Math.abs(c.x-f.x)<=1.5)near.push(c.name);
+   const v=w.visitor;
+   if(v&&f.y===0&&Math.abs(v.x-(8+16*f.x))<=25)near.push(v.kind)
+  }
+  if(w.t>=(f.smileUntil||0)+3&&near.some(id=>!f.near?.includes(id)))f.smileUntil=w.t+1.5;
+  f.near=near
+ }
  function step(w,events){
   const f=w.tale;
   f.px=f.x;f.py=f.y;
@@ -240,6 +259,7 @@ const SnowTale=(()=>{
     }
     break
   }
+  greet(w)
  }
  return {init,step,visitor,cat,work,complete,canWake,wake,tasks}
 })();

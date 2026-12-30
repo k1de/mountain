@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="0.1.1">
+<meta name="version" content="0.1.2">
 <meta name="author" content="tish &amp; Astra (GPT-6.3) · 2026">
 <meta name="description" content="Наблюдайте за жизнью гномов в горе. Вмешивайтесь в судьбу поселения или дайте ему развиваться самостоятельно.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -254,13 +254,13 @@ const MountainText=(()=>{
   "Вырезает деревянную птицу": "Carving a wooden bird",
   "Приносит тёплую похлёбку": "Bringing a bowl of warm soup",
   "Укрывает ноги дорожным плащом": "Covering her feet with a travel cloak",
-  "Звонарь": "Chime",
-  "Шмыг": "Dash",
-  "Клёпка": "Rivet",
-  "Сморчок": "Morel",
-  "Щепка": "Splinter",
-  "Поварёшка": "Ladle",
-  "Вьюк": "Satchel",
+  "Умник": "Doc",
+  "Ворчун": "Grumpy",
+  "Тихоня": "Bashful",
+  "Чихун": "Sneezy",
+  "Соня": "Sleepy",
+  "Весельчак": "Happy",
+  "Простачок": "Dopey",
   "Слышит хрусталь сквозь породу": "Hears crystal through solid rock",
   "Быстрее всех прокладывает штреки": "Cuts tunnels faster than anyone",
   "За один присест точит целую связку кирок": "Sharpens a bundle of picks in one sitting",
@@ -333,7 +333,7 @@ const MountainText=(()=>{
   "Сток открыт": "Drain open",
   "Природный ключ · заделать": "Natural spring · seal",
   "Из породы бьёт ключ. Гномам нужен камень и подход к воде.": "A spring broke through the rock. Dwarves need stone and a safe approach.",
-  "Спасти Асту": "Save Asta",
+  "Спасти Тильду": "Save Tilda",
   "Закрыть сток": "Close drain",
   "Открыть сток": "Open drain",
   "Природный ключ": "Natural spring",
@@ -1921,7 +1921,6 @@ function mountainPowers({X,Y,W,stages,titles}){
      // An interrupted climb ends at the original landing.
      for(const d of this.people)if(d.motion&&Math.abs(d.motion.q-d.motion.from)===W&&Math.max(d.motion.q,d.motion.from)===p){
       d.motion=null;d.pace=0;d.stairs=d.riding=false;
-      if(this.liftD===d)this.liftD=null
      }
      for(const cat of this.cats)if(cat.edge&&Math.abs(cat.edge.to-cat.p)===W&&Math.max(cat.edge.to,cat.p)===p){
       cat.edge=null;cat.x=X(cat.p);cat.y=Y(cat.p)
@@ -2109,13 +2108,13 @@ if(typeof module!=='undefined')module.exports=mountainPowers;
 const SnowTale=(()=>{
  const clearing=29,apple=30;
  const founders=[
-  ['Звонарь','mine','Слышит хрусталь сквозь породу'],
-  ['Шмыг','dig','Быстрее всех прокладывает штреки'],
-  ['Клёпка','smith','За один присест точит целую связку кирок'],
-  ['Сморчок','harvest','Знает, где прячутся грибы'],
-  ['Щепка','build','Собирает сруб без единого гвоздя'],
-  ['Поварёшка','cook','Варит похлёбку до конца смены'],
-  ['Вьюк','deliver','Разгружает партию в один приём']
+  ['Умник','mine','Слышит хрусталь сквозь породу'],
+  ['Ворчун','dig','Быстрее всех прокладывает штреки'],
+  ['Тихоня','smith','За один присест точит целую связку кирок'],
+  ['Чихун','harvest','Знает, где прячутся грибы'],
+  ['Соня','build','Собирает сруб без единого гвоздя'],
+  ['Весельчак','cook','Варит похлёбку до конца смены'],
+  ['Простачок','deliver','Разгружает партию в один приём']
  ];
  const offerings=[
   'Прислушивается к звону хрусталя',
@@ -2295,6 +2294,25 @@ const SnowTale=(()=>{
   w.effect(clearing,'grace')
  }
  function canWake(f,p){return (f.stage==='sleep'||f.stage==='vigil'||f.stage==='thaw')&&Math.abs(p-clearing)<=1}
+ // Count new neighbours in simulation time so a replay and a live view agree.
+ function greet(w){
+  const f=w.tale;
+  if(!['arrival','welcome','home','bloom','life'].includes(f.stage)){
+   f.near=[];f.smileUntil=0;return
+  }
+  const near=[];
+  if(Number.isInteger(f.y)){
+   for(const d of w.people){
+    if(d.gone||d.air||d.stun>w.t||d===w.held?.d||d.riding||d.stairs||d.active==='sleep')continue;
+    if(Math.floor(d.p/40)===f.y&&Math.abs(d.p%40-f.x)<=1.5)near.push(d.id)
+   }
+   for(const c of w.cats)if(c.y===f.y&&Math.abs(c.x-f.x)<=1.5)near.push(c.name);
+   const v=w.visitor;
+   if(v&&f.y===0&&Math.abs(v.x-(8+16*f.x))<=25)near.push(v.kind)
+  }
+  if(w.t>=(f.smileUntil||0)+3&&near.some(id=>!f.near?.includes(id)))f.smileUntil=w.t+1.5;
+  f.near=near
+ }
  function step(w,events){
   const f=w.tale;
   f.px=f.x;f.py=f.y;
@@ -2345,6 +2363,7 @@ const SnowTale=(()=>{
     }
     break
   }
+  greet(w)
  }
  return {init,step,visitor,cat,work,complete,canWake,wake,tasks}
 })();
@@ -2381,6 +2400,83 @@ const forecasts=[
 ];
 const tale=typeof module!=='undefined'?require('./snowwhite.js'):SnowTale;
 const ranges=(typeof module!=='undefined'?require('./ranges.js'):makeRanges)({W,cell,X,Y});
+// Resolve the whole shaft once per tick. The route and the next landing belong
+// to each passenger, not to the first dwarf processed in the population loop.
+const liftCapacity=3;
+function serveLift(w,calls){
+ const pos=w.liftPos,steps=w.wheel?2:3;
+ const lift=w.incident?.kind!=='cable'&&w.activeRoom('lift');
+ const travel=floors=>Math.ceil(Math.abs(floors)*steps-1e-6);
+ const canWait=(r,delay)=>!r.urgent&&delay+steps<r.frames;
+ const ready=calls.filter(r=>r.d.job===r.job&&w.safe(r.q)&&w.cells[Math.max(r.d.p,r.q)].ladder);
+ // Keep moving through intermediate stops. Otherwise prefer the nearest useful call.
+ const queue=ready.filter(r=>!r.d.stairs&&(r.aboard||r.floor===pos||canWait(r,travel(r.floor-pos))));
+ queue.sort((a,b)=>Number(b.aboard)-Number(a.aboard)||Math.abs(a.floor-pos)-Math.abs(b.floor-pos)||
+  Number(b.through)-Number(a.through)||Number(b.urgent)-Number(a.urgent)||a.job.start-b.job.start||a.d.id-b.d.id);
+ const lead=lift&&queue[0],passengers=[],waiting=new Set();
+ if(lead){
+  const boarding=lead.aboard||lead.floor===pos;
+  const target=boarding?Y(lead.q):lead.floor;
+  const dir=Math.sign(target-pos);
+  const landing=dir>0?Math.floor(pos)+1:Math.ceil(pos)-1;
+  const next=travel(landing-pos)<=1?landing:pos+dir/steps;
+  // A passenger at the last stop may not jump onto a departing car.
+  if(boarding)for(const r of queue){
+   if(passengers.length===liftCapacity)break;
+   if((r.aboard||r.floor===pos)&&r.d.p===lead.d.p&&r.q===lead.q)passengers.push(r)
+  }
+  // Also catch a climber when the empty car is headed to a call. Require an
+  // actual crossing this tick on the same flight, in the same direction.
+  for(const r of ready){
+   if(passengers.length===liftCapacity)break;
+   if(r.d.stairs&&Y(r.q)===landing&&landing-r.floor===dir&&
+      r.phase>=(pos-r.floor)*dir-1e-6&&r.end<1&&r.end<=(next-r.floor)*dir+1e-6)passengers.push(r)
+  }
+  // No repeated extensions. Only hold at a landing for a visible approach
+  // when the time saved on the stairs exceeds everybody's combined delay.
+  const hold=boarding&&pos===lead.floor&&passengers.length<liftCapacity&&!passengers.some(r=>r.urgent||r.d.stairs)&&
+   (w.liftHold==null||w.tick-w.liftHold<2)&&w.people.some(d=>{
+    const m=d.motion;
+    if(!m||m.ride||m.q!==lead.d.p||!d.job||d.gone||d.air||d.stun>w.t||d===w.held?.d)return false;
+    const delay=m.end>=1?1:2;
+    return m.end+(m.end-m.phase)>=1-1e-6&&delay+(w.liftHold==null?0:w.tick-w.liftHold)<=2&&
+     delay*passengers.length+steps<Math.ceil(walkPace(d,true,false)/DT)&&w.path(m.q,d.job.p)?.[0]===lead.q
+   });
+  if(hold){
+   w.liftHold??=w.tick;
+   for(const r of passengers)waiting.add(r)
+  }else{
+   w.liftHold=null;
+   w.liftMoved=true;w.liftPos=next;
+   if(passengers.length&&next===landing){
+    w.use(lift);if(w.wheel)w.use(w.get('mill'))
+   }
+   for(const r of queue){
+    if(passengers.includes(r)||!canWait(r,travel(r.floor-pos)))continue;
+    const stop=lead.path.indexOf(r.d.p);
+    const onRoute=boarding&&passengers.length<liftCapacity&&stop>=0&&lead.path[stop+1]===r.q&&r.q-r.d.p===dir*W;
+    if((!boarding&&r.floor===target)||onRoute)waiting.add(r)
+   }
+  }
+ }else w.liftHold=null;
+ for(const r of ready){
+  const {d,q,job}=r;
+  const i=passengers.indexOf(r);
+  if(i<0&&!waiting.has(r)){
+   w.walkEdge(d,q,r.phase,r.end,r.pace,true,r.urgent);
+   continue
+  }
+  d.active='idle';d.stairs=false;d.pace=0;d.stats.road+=DT;job.progress=w.t;
+  if(waiting.has(r)){d.riding=false;continue}
+  const offset=(i-(passengers.length-1)/2)*(passengers.length===2?10:7);
+  d.motion={from:d.p,q,ride:true,offset};
+  d.riding=w.liftPos!==Y(q);
+  if(!d.riding)d.p=q
+ }
+}
+function walkPace(d,vertical,urgent,rail=false){
+ return (vertical?1.55:rail?.32:.44)*(d.cargo?1.25:1)*(urgent?.72:d.trait==='резвый'?.84:1)
+}
 class World{
  constructor(seed='янтарь'){
   this.seed=seedCode(seed)||'янтарь';
@@ -3065,7 +3161,20 @@ class World{
    this.event('Наследство',heir.name+' принимает инструмент наставника · '+d.name,heir.p)
   }
  }
- stepPerson(d,events){
+ walkEdge(d,q,phase,end,pace,vertical,urgent){
+  d.riding=false;d.stairs=vertical;
+  d.active=vertical?'climb':urgent?'run':d.cargo?(d.cargo.k==='food'?'carryFood':d.cargo.k==='fuel'?'carryFuel':'carryOre'):'walk';
+  if(!vertical)d.face=Math.sign(q-d.p);
+  d.motion={q,from:d.p,phase,end};
+  d.pace+=DT;d.stats.road+=DT;
+  if(d.pace>=pace){
+   const c=this.cells[d.p];
+   if(c.rail&&c.trips>70)c.rail=false;
+   c.trips=(c.trips||0)+1;d.pace-=pace;d.p=q;d.job.progress=this.t;
+   d.stairs=false
+  }
+ }
+ stepPerson(d,events,calls){
   if(d.gone||this.held?.d===d)return;
   const previous=d.motion;
   d.px=X(d.p);d.py=Y(d.p);d.motion=null;d.rest-=DT;
@@ -3117,30 +3226,7 @@ class World{
    }
    const q=path[0],vertical=Y(q)!==Y(d.p);
    const urgent=['rescue','axle','respond','flee','douse'].includes(j.kind)||j.kind==='eat'&&d.hunger>85;
-   // An empty car must travel to the landing before boarding. Never switch mid-climb.
-   const stop=Y(d.p),distance=Math.abs(this.liftPos-stop);
-   const aboard=this.liftD===d&&d.riding;
-   const lift=this.incident?.kind!=='cable'&&vertical&&X(q)===this.shaft&&this.activeRoom('lift')&&!d.stairs&&!this.liftMoved&&
-    (!this.liftD||this.liftD===d)&&(aboard||distance<.001||!urgent&&(d.cargo||distance<=1.5));
-   if(lift){
-    this.liftMoved=true;this.liftD=d;d.pace=0;d.stats.road+=DT;
-    d.riding=!!(aboard||distance<.001);
-    const target=d.riding?Y(q):stop,delta=target-this.liftPos;
-    const step=DT/(this.wheel?.5:.75);
-    this.liftPos=Math.abs(delta)<=step+.00001?target:this.liftPos+Math.sign(delta)*step;
-    j.progress=this.t;
-    if(d.riding){
-     d.motion={from:d.p,q,ride:true};
-     if(this.liftPos===target){
-      d.p=q;d.riding=false;this.use(this.activeRoom('lift'));if(this.wheel)this.use(this.get('mill'))
-     }
-    }
-    return
-   }
-   d.riding=false;d.stairs=vertical;
-   d.active=vertical?'climb':urgent?'run':d.cargo?(d.cargo.k==='food'?'carryFood':d.cargo.k==='fuel'?'carryFuel':'carryOre'):'walk';
-   if(!vertical)d.face=Math.sign(q-d.p);
-   const pace=(vertical?1.55:c.rail?.32:.44)*(d.cargo?1.25:1)*(urgent?.72:d.trait==='резвый'?.84:1);
+   const pace=walkPace(d,vertical,urgent,c.rail);
    // A straight run may continue into the next tile in the same tick.
    // Split the final approach to a turn or a workplace between remaining ticks.
    const straight=path[1]===q+(q-d.p);
@@ -3149,13 +3235,11 @@ class World{
    const frames=Math.max(1,Math.ceil((pace-d.pace)/DT));
    const end=straight&&pace>=DT?(d.pace+DT)/pace:
      d.pace+DT>=pace?1:phase+(1-phase)/frames;
-   d.motion={q,from:d.p,phase,end};
-   d.pace+=DT;d.stats.road+=DT;
-   if(d.pace>=pace){
-    if(c.rail&&c.trips>70)c.rail=false;
-    c.trips=(c.trips||0)+1;d.pace-=pace;d.p=q;j.progress=this.t;
-    d.stairs=false;
-   }
+   if(calls&&vertical&&X(q)===this.shaft){
+    const aboard=d.riding&&previous?.ride&&previous.q===q&&previous.from===d.p;
+    const through=previous?.ride&&previous.q===d.p&&q-d.p===d.p-previous.from;
+    calls.push({d,q,job:j,path,urgent,phase,end,pace,frames,floor:Y(d.p),aboard:!!aboard,through:!!through})
+   }else this.walkEdge(d,q,phase,end,pace,vertical,urgent);
    return
   }
   if(j.kind==='raise'&&!j.team.paid){
@@ -3360,7 +3444,7 @@ class World{
     let risk=0;
     if(kind==='rats')risk=Math.min(3,(this.stock.food+this.stock.soup)/6);
     if(kind==='fire'&&this.stock.fuel&&this.cells[room.p].wet<2)risk=.6+Number(room.hot>this.t)+Math.min(1,room.wear/15);
-    if(kind==='cable'&&room.use&&!this.liftD?.riding)risk=.55+room.wear/9;
+    if(kind==='cable'&&room.use&&!this.people.some(d=>d.riding))risk=.55+room.wear/9;
     return risk*(last?.kind===kind?.24:1)
    });
    const total=weights.reduce((a,b)=>a+b,0);
@@ -3544,10 +3628,11 @@ class World{
   }
   this.emergency=this.people.some(d=>d.air);
   this.notify(events);
-  for(const d of this.people)this.stepPerson(d,events);
+  const calls=this.incident?.kind!=='cable'&&this.activeRoom('lift')?[]:null;
+  for(const d of this.people)this.stepPerson(d,events,calls);
+  if(calls?.length)serveLift(this,calls);else this.liftHold=null;
   if(this.tale)tale.step(this,events);
   this.glade(events);for(const cat of this.cats)this.catStep(cat,events);
-  if(!this.liftMoved)this.liftD=null;
   if(!this.people.some(d=>!d.gone)){
    this.status='ruins';this.event('Тишина','Последний очаг погас. '+(this.past.at(-1)?.reason||''),this.gate,true)
   }
@@ -3637,6 +3722,14 @@ if(typeof module!=='undefined')module.exports=Mine;
 'use strict';
 // The eighth bowl. Pixel figures drawn at the same scale as the miners.
 // Nothing here advances the simulation or consumes its random stream.
+const snowFace={
+ colors:{k:'#190f2a',n:'#2b203e',m:'#4d4169',v:'#7571a3',h:'#ffe0b9',s:'#f7b386',j:'#ae4550',
+  J:'#f47b73',q:'#ff8e86',W:'#ffffff',E:'#37566d',i:'#bfefeb',w:'#fffae8',l:'#fffff0'},
+ calm:['    kkkkkk','  kknmvmmnkk',' knmvmnnnnnnk',' knlnnhhnhhnk','kniwnhhhhshhk',
+  'knnisWkhhWkhk','knnnsEEhhEEhk','kmmnsqqhhJqqk',' knnkshjjhhk','     ksshhk'],
+ happy:['    kkkkkk','  kknmvmmnkk',' knmvmnnnnnnk',' knlnnnhhhnnk','kniwnshhhhhhk',
+  'knnishkhhhkhk','knnnskhkhkhkk','knnnsqqjhjqqk',' knnkshhjhhk','     ksshhk']
+};
 function paintSnow({w,ctx,t,alpha,night,F,rect,line,px,stamp,glow,cx,fl,visitorAnimal,hits}){
  const f=w.tale,age=Math.max(0,t-f.since),stage=f.stage;
  const x=Math.round(8+16*(f.px+(f.x-f.px)*alpha)),y=Math.round(fl(f.py+(f.y-f.py)*alpha));
@@ -3663,6 +3756,16 @@ function paintSnow({w,ctx,t,alpha,night,F,rect,line,px,stamp,glow,cx,fl,visitorA
   if(stage==='apple'&&age>8)rect(u+1,v-4,2,2,pal.k);
   twinkle(u-2,v-6,t*3);
  }
+ function face(x,y,closed=false){
+  const happy=t<f.smileUntil&&!closed;
+  stamp(happy?snowFace.happy:snowFace.calm,snowFace.colors,x,y);
+  if(!happy&&(closed||t%4.5<.12)){
+   for(const i of [5,9]){
+    rect(x+i,y+5,2,1,snowFace.colors.h);
+    rect(x+i,y+6,2,1,pal.k)
+   }
+  }
+ }
  function woman(u,v,dir,walk,act){
   const pace=sin(t*12),kneel=['garden','rest','pet','farm'].includes(act),reach=act==='cook'||act==='apple'||act==='farm';
   rect(u-6,v-1,12,2,'#160d2399');
@@ -3679,15 +3782,12 @@ function paintSnow({w,ctx,t,alpha,night,F,rect,line,px,stamp,glow,cx,fl,visitorA
   line(-2,-13,-7,-12+lift,pal.r,2);line(-6,-12+lift,-9,-10+lift,pal.o);
   rect(-3,-14,7,2,pal.r);rect(1,-14,3,1,pal.o);px(2,-13,pal.l);
   const bow=kneel||act==='cook'||act==='apple'?1:0;
-  const hx=bow-5,hy=-22+bow;
-  stamp(['   kkkkk','  kmbdddk',' kdbmddkkk',' kdakkhhsk','kdwkhhhhsk',' kdkswhhkk',' kdkshhhhk',' kdkksssk','kkdk kkk','kddk',' kk'],pal,hx,hy);
-  px(hx+8,hy+5,pal.k);px(hx+6,hy+6,'#ef8a74');
-  if((t*2)%9<.2)px(hx+8,hy+5,pal.s);
   for(let i=0;i<4;i++){
    const a=-5+round(sin(t*4-i*.7)),b=-14+i*2;
    rect(a,b,3,3,pal.k);px(a+1,b,pal.m);
    if(i===3)rect(a,b+2,3,1,pal.l)
   }
+  face(bow-6,-22+bow,stage==='sleep');
   const hand=reach?-10+round(sin(t*5)):kneel?-6:-7;
   line(2,-11,reach?6:3,hand,pal.c,3);rect(reach?7:4,hand,2,2,pal.h);
   if(f.edge?.n===6){
@@ -3728,7 +3828,8 @@ function paintSnow({w,ctx,t,alpha,night,F,rect,line,px,stamp,glow,cx,fl,visitorA
   if(n<2)px(u-7+sin(t*2),v-5-n*3,pal.i)
  }
  function seated(u,v){
-  stamp(['   kkkkk','  kmmbbdk',' kdbmmddkk',' kdakkhhsk','kdwkhhhhsk',' kdkswhhkk',' kdkshhhhk',' kdkksssk','kkdkrrorrr','kddkwiawwak',' kdbwiihhakkk',' kkbcaiaaiiiwk','  kbciwwwwiiaak',' kbbbbccccccbbk'],pal,u-8,v-14)
+  stamp(['kkdkrrorrr','kddkwiawwak',' kdbwiihhakkk',' kkbcaiaaiiiwk','  kbciwwwwiiaak',' kbbbbccccccbbk'],pal,u-8,v-6);
+  face(u-9,v-16,stage==='sleep')
  }
  function lantern(u,v,on){
   rect(u-2,v-4,5,6,pal.k);rect(u-3,v-4,7,1,on?pal.g:'#837293');rect(u-2,v+2,5,1,'#664156');
@@ -4577,7 +4678,7 @@ const Paint=(()=>{
   for(const d of w.people){
    if(d.gone||w.held?.d===d){positions.delete(d);continue}
    const m=d.motion;
-   d.sx=m?cx(m.from)+(cx(m.q)-cx(m.from))*(m.end??1):cx(d.p);
+   d.sx=m?cx(m.from)+(cx(m.q)-cx(m.from))*(m.end??1)+(m.offset||0):cx(d.p);
    d.sy=m?.ride?fl(w.liftPos):m?fy(m.from)+(fy(m.q)-fy(m.from))*m.end:fy(d.p);
    if(!m){
     const a=crowd.get(d.p)||[];a.push(d);crowd.set(d.p,a)
@@ -5582,10 +5683,10 @@ function undo(){
 }
 // Real points in regular runs. Loading an episode only advances time.
 const episodes={
- flood:['236',1027,'Спасти Асту','Затопленная шахта'],
+ flood:['369',989,'Спасти Тильду','Затопленная шахта'],
  wagon:['22',2702,'Ось у ворот','Никто не видит телегу'],
  salvage:['23',1034,'После потопа','Гномы меняют грибные полки'],
- drought:['3',1241,'Пустая кладовая','Летняя засуха · полейте грибницу'],
+ drought:['3',1252,'Пустая кладовая','Летняя засуха · полейте грибницу'],
  rats:['53',634,'Крысы в кладовой','Спасти запасы'],
  fire:['2',1445,'Пожар в кузнице','Сохранить уголь'],
  cable:['6',1334,'Обрыв троса','Вернуть подъёмник в строй']

@@ -21,6 +21,11 @@ require('./open.cjs')(async(p,root)=>{
   const en=lang==='en';
   await load('snowwhite',0,lang);
   A.equal(await stage(),'forest');
+  const founders=en?["Doc","Grumpy","Bashful","Sneezy","Sleepy","Happy","Dopey"]:["Умник","Ворчун","Тихоня","Чихун","Соня","Весельчак","Простачок"];
+  await p.click('#population');
+  A.deepEqual(await p.locator('#body .row strong').evaluateAll(nodes=>nodes.slice(0,7).map(n=>n.textContent.split(' · ')[0])),founders);
+  await p.locator('#body .row').nth(1).click();
+  A.equal(await p.innerText('#info h3'),founders[1]);await p.keyboard.press('Escape');
   await go(96);A.equal(await stage(),'welcome');
   await p.mouse.click(784,151);
   A.ok(await p.isVisible('#info'));
@@ -44,6 +49,7 @@ require('./open.cjs')(async(p,root)=>{
   await p.click('#journal');
   const journal=await p.innerText('#body');
   A.match(journal,en?/Who set out the eighth bowl/:/Кто поставил восьмую миску/);
+  A.ok(journal.includes(founders[1])&&journal.includes(founders[2]));
   if(en)A.doesNotMatch(journal,/[а-яё]/i);
   await p.click('#close');
   await load('snowwhite',580,lang);A.deepEqual(await read(),final);

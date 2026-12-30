@@ -10,6 +10,19 @@ for(const code of ['SnowWhite','SNOWWHITE','snowwhite1','snowwhite ','гора-s
 const w=start(),f=w.tale;
 A.equal(new Set(w.alive.map(d=>d.name)).size,7);
 A.equal(new Set(w.alive.map(d=>d.knack)).size,7);
+// Greetings only happen on approach. Standing nearby does not keep a smile alive.
+{
+ const tale=require('../src/snowwhite.js'),s=start(),f=s.tale;
+ Object.assign(f,{stage:'home',task:'cook',p:5,x:5,y:0,until:100});
+ for(const d of s.people)d.p=22;
+ for(const c of s.cats)c.x=23;
+ const tick=t=>{s.t=t;tale.step(s);return f.smileUntil>t};
+ s.people[0].p=45;A.ok(!tick(10));
+ s.people[0].p=6;A.ok(tick(11));A.ok(!tick(12.5));A.ok(!tick(20));
+ s.cats[0].x=4;A.ok(tick(21));A.ok(!tick(23));
+ s.visitor={kind:'hare',x:94};A.ok(tick(27));
+ f.stage='apple';A.ok(!tick(28))
+}
 let crew=0;
 const cues={},stages=[];
 while(w.t<600){

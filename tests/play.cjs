@@ -15,14 +15,14 @@ require('./open.cjs')(async(p,d)=>{
  await click('[data-speed="0"]');assert.equal(await run(()=>testGame.speed),0);
  await click('#population');await click('#body .row:first-child');assert.ok(await run(()=>!!testGame.hero));
  await p.keyboard.press('Escape');await p.keyboard.press('F2');await click('#rescue');await click('.action.primary');await p.mouse.move(1,1);await wait(200);
- assert.equal(await run(()=>testGame.hero?.name),'Аста');await snap('rescue');
+ assert.equal(await run(()=>testGame.hero?.name),'Тильда');await snap('rescue');
  console.log('disaster',await run(()=>[testGame.w.t,testGame.hero.air,testGame.hero.p,testGame.hero.sx,testGame.hero.sy]));
- await drag(200,311,280,128);await wait(250);
+ await drag(296,311,280,128);await wait(250);
  console.log('after hand',await run(()=>[testGame.hero.p,testGame.w.metrics.rescued]));
  assert.equal(await run(()=>testGame.hero.p),57);
- await run(()=>testGame.run(300));assert.ok(await run(()=>testGame.w.alive.some(d=>d.name==='Аста')));
- await start('&rescue=1');await click('[data-tool=drain]');await at(200,309);assert.ok(await run(()=>testGame.w.cells[212].drain));
- await run(()=>testGame.run(300));assert.ok(await run(()=>testGame.w.alive.some(d=>d.name==='Аста')));
+ await run(()=>testGame.run(300));assert.ok(await run(()=>testGame.w.alive.some(d=>d.name==='Тильда')));
+ await start('&rescue=1');await click('[data-tool=drain]');await at(296,309);assert.ok(await run(()=>testGame.w.cells[218].drain));
+ await run(()=>testGame.run(300));assert.ok(await run(()=>testGame.w.alive.some(d=>d.name==='Тильда')));
  await start('&seed=гора-2');await click('[data-speed="0"]');await click('[data-tool=rift]');await drag(136,220,152,220);await click('[data-tool=spring]');
  for(let i=0;i<10;i++){
   await at(136,220);assert.equal(await run(()=>testGame.w.cells[128].spring),true);

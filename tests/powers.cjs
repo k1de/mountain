@@ -21,11 +21,11 @@ require('./open.cjs')(async(p,d)=>{
  }
  for(const intervene of [false,true]){
   await press('F2');await p.click('#frost');await p.click('.action.primary');
-  A.deepEqual(await p.evaluate(()=>{const w=testGame.w;return [testGame.speed,w.t,w.alive.length,w.stock.food+w.stock.soup,w.stock.fuel]}),[0,1241,9,0,0]);
+  A.deepEqual(await p.evaluate(()=>{const w=testGame.w;return [testGame.speed,w.t,w.alive.length,w.stock.food+w.stock.soup,w.stock.fuel]}),[0,1252,9,0,0]);
   if(!intervene){
-   await p.evaluate(()=>testGame.run(121));await p.click('[data-speed="1"]');await p.waitForSelector('#countdown');
-   A.deepEqual(await p.evaluate(()=>[testGame.w.t,testGame.w.status,testGame.w.alive.length]),[1363,'ruins',0]);
-   console.log('Fortress lost at 22:43 without intervention');
+   await p.evaluate(()=>testGame.run(193));await p.click('[data-speed="1"]');await p.waitForSelector('#countdown');
+   A.deepEqual(await p.evaluate(()=>[testGame.w.t,testGame.w.status,testGame.w.alive.length]),[1446,'ruins',0]);
+   console.log('Fortress lost at 24:06 without intervention');
    await p.getByText('Повторить этот мир',{exact:true}).click();
   }else{
    const water=async()=>{await p.click('[data-tool=spring]');await p.mouse.click(752,348);await p.evaluate(()=>testGame.run(20));await p.mouse.click(752,348);

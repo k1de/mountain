@@ -11,8 +11,8 @@ require('./open.cjs')(async(p,d)=>{
  await p.click('[data-dev-speed="50"]');
  const start=Date.now();await p.waitForSelector('#fast');await p.waitForSelector('#countdown',{timeout:26000});
  const elapsed=(Date.now()-start)/1000;
- // 122 seconds remain at the start of the drought episode. Allow one frame for the click.
- const expected=(1363-1241)/50;
+ // 194 seconds remain at the start of the drought episode. Allow one frame for the click.
+ const expected=(1446-1252)/50;
  A.ok(elapsed>=expected-.1&&elapsed<6);A.equal(await p.textContent('#modalTitle'),'Очаг погас');A.deepEqual(errors,[]);
  console.log('Empty storeroom · ×50 · settlement lost after',elapsed.toFixed(2),'s without test hooks')
 }).catch(e=>{console.error(e);process.exitCode=1})

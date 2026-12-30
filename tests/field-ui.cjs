@@ -20,11 +20,11 @@ require('./open.cjs')(async (p,d)=>{
  await run(75);A.match(await p.textContent('#info'),/нужна замена/);await snap('rebuild');
  await run(7);A.ok(await p.evaluate(()=>testGame.w.working(testGame.w.at(171))));
  await episode('rescue');await run(10);A.match(await p.textContent('#info'),/Никто не видит/);
- await run(31);A.ok(await p.evaluate(()=>!testGame.w.alive.some(d=>d.name==='Аста')));
+ await run(31);A.ok(await p.evaluate(()=>!testGame.w.alive.some(d=>d.name==='Тильда')));
  await p.keyboard.press('Space');await p.waitForFunction(()=>document.querySelector('#toast').textContent.includes('Не удалось спасти'));
  await episode('rescue');
- await p.mouse.move(400,620);await p.mouse.down();await p.mouse.move(560,256,{steps:10});await p.mouse.up();
- await p.keyboard.press('Space');await p.waitForFunction(()=>document.querySelector('#toast').textContent.includes('Аста в безопасности'));
+ await p.mouse.move(592,620);await p.mouse.down();await p.mouse.move(560,256,{steps:10});await p.mouse.up();
+ await p.keyboard.press('Space');await p.waitForFunction(()=>document.querySelector('#toast').textContent.includes('Тильда в безопасности'));
  await p.keyboard.press('Space');
  const snapshot=await p.evaluate(()=>testGame.w.cells.filter(c=>c.open).map(c=>c.p));
  await p.setViewportSize({width:1280,height:840});

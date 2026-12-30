@@ -1,6 +1,14 @@
 'use strict';
 // The eighth bowl. Pixel figures drawn at the same scale as the miners.
 // Nothing here advances the simulation or consumes its random stream.
+const snowFace={
+ colors:{k:'#190f2a',n:'#2b203e',m:'#4d4169',v:'#7571a3',h:'#ffe0b9',s:'#f7b386',j:'#ae4550',
+  J:'#f47b73',q:'#ff8e86',W:'#ffffff',E:'#37566d',i:'#bfefeb',w:'#fffae8',l:'#fffff0'},
+ calm:['    kkkkkk','  kknmvmmnkk',' knmvmnnnnnnk',' knlnnhhnhhnk','kniwnhhhhshhk',
+  'knnisWkhhWkhk','knnnsEEhhEEhk','kmmnsqqhhJqqk',' knnkshjjhhk','     ksshhk'],
+ happy:['    kkkkkk','  kknmvmmnkk',' knmvmnnnnnnk',' knlnnnhhhnnk','kniwnshhhhhhk',
+  'knnishkhhhkhk','knnnskhkhkhkk','knnnsqqjhjqqk',' knnkshhjhhk','     ksshhk']
+};
 function paintSnow({w,ctx,t,alpha,night,F,rect,line,px,stamp,glow,cx,fl,visitorAnimal,hits}){
  const f=w.tale,age=Math.max(0,t-f.since),stage=f.stage;
  const x=Math.round(8+16*(f.px+(f.x-f.px)*alpha)),y=Math.round(fl(f.py+(f.y-f.py)*alpha));
@@ -27,6 +35,16 @@ function paintSnow({w,ctx,t,alpha,night,F,rect,line,px,stamp,glow,cx,fl,visitorA
   if(stage==='apple'&&age>8)rect(u+1,v-4,2,2,pal.k);
   twinkle(u-2,v-6,t*3);
  }
+ function face(x,y,closed=false){
+  const happy=t<f.smileUntil&&!closed;
+  stamp(happy?snowFace.happy:snowFace.calm,snowFace.colors,x,y);
+  if(!happy&&(closed||t%4.5<.12)){
+   for(const i of [5,9]){
+    rect(x+i,y+5,2,1,snowFace.colors.h);
+    rect(x+i,y+6,2,1,pal.k)
+   }
+  }
+ }
  function woman(u,v,dir,walk,act){
   const pace=sin(t*12),kneel=['garden','rest','pet','farm'].includes(act),reach=act==='cook'||act==='apple'||act==='farm';
   rect(u-6,v-1,12,2,'#160d2399');
@@ -43,15 +61,12 @@ function paintSnow({w,ctx,t,alpha,night,F,rect,line,px,stamp,glow,cx,fl,visitorA
   line(-2,-13,-7,-12+lift,pal.r,2);line(-6,-12+lift,-9,-10+lift,pal.o);
   rect(-3,-14,7,2,pal.r);rect(1,-14,3,1,pal.o);px(2,-13,pal.l);
   const bow=kneel||act==='cook'||act==='apple'?1:0;
-  const hx=bow-5,hy=-22+bow;
-  stamp(['   kkkkk','  kmbdddk',' kdbmddkkk',' kdakkhhsk','kdwkhhhhsk',' kdkswhhkk',' kdkshhhhk',' kdkksssk','kkdk kkk','kddk',' kk'],pal,hx,hy);
-  px(hx+8,hy+5,pal.k);px(hx+6,hy+6,'#ef8a74');
-  if((t*2)%9<.2)px(hx+8,hy+5,pal.s);
   for(let i=0;i<4;i++){
    const a=-5+round(sin(t*4-i*.7)),b=-14+i*2;
    rect(a,b,3,3,pal.k);px(a+1,b,pal.m);
    if(i===3)rect(a,b+2,3,1,pal.l)
   }
+  face(bow-6,-22+bow,stage==='sleep');
   const hand=reach?-10+round(sin(t*5)):kneel?-6:-7;
   line(2,-11,reach?6:3,hand,pal.c,3);rect(reach?7:4,hand,2,2,pal.h);
   if(f.edge?.n===6){
@@ -92,7 +107,8 @@ function paintSnow({w,ctx,t,alpha,night,F,rect,line,px,stamp,glow,cx,fl,visitorA
   if(n<2)px(u-7+sin(t*2),v-5-n*3,pal.i)
  }
  function seated(u,v){
-  stamp(['   kkkkk','  kmmbbdk',' kdbmmddkk',' kdakkhhsk','kdwkhhhhsk',' kdkswhhkk',' kdkshhhhk',' kdkksssk','kkdkrrorrr','kddkwiawwak',' kdbwiihhakkk',' kkbcaiaaiiiwk','  kbciwwwwiiaak',' kbbbbccccccbbk'],pal,u-8,v-14)
+  stamp(['kkdkrrorrr','kddkwiawwak',' kdbwiihhakkk',' kkbcaiaaiiiwk','  kbciwwwwiiaak',' kbbbbccccccbbk'],pal,u-8,v-6);
+  face(u-9,v-16,stage==='sleep')
  }
  function lantern(u,v,on){
   rect(u-2,v-4,5,6,pal.k);rect(u-3,v-4,7,1,on?pal.g:'#837293');rect(u-2,v+2,5,1,'#664156');

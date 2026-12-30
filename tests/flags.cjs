@@ -58,7 +58,7 @@ require('./open.cjs')(async(p,d)=>{
  A.match(await p.innerText('#chronicle'),/At the gate/);
  await load('lang=ru&rescue=1');await lang('ru');
  await toggle('en');A.equal(query('rescue'),'1');A.equal(query('t'),null);
- A.equal(await p.innerText('#info h3'),'Asta');
+ A.equal(await p.innerText('#info h3'),'Tilda');
  A.ok(!/[а-яё]/i.test(await p.innerText('body')));
  for(const width of [640,900,1280,1920]){
   await p.setViewportSize({width,height:Math.round(width*9/16)});
