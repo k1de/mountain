@@ -81,7 +81,7 @@ function alone(){
 {
  const w=alone();w.due=0;w.tradeTick();const t=w.trade;t.axle=0;w.t=t.arrive-10;w.tradeTick();
  A.equal(w.trade,null);A.ok(w.due>t.end&&!w.penalty);
- const u=new World('гора-22').run(2702),v=new World('гора-22').run(2702);
+ const u=new World('гора-76').run(1085),v=new World('гора-76').run(1085);
  A.ok(!u.trade.fault.heard.size);const self=u.metrics.self,fixed=v.metrics.fixed;
  u.run(45);A.equal(u.metrics.self,self+1);A.equal(u.trade,null);
  const d=v.alive.find(o=>o.name==='Агата');A.ok(v.grab(d));v.release(v.trade.stop);v.run(45);

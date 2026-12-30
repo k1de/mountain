@@ -21,17 +21,17 @@ require('./open.cjs')(async(p,d)=>{
  }
  for(const intervene of [false,true]){
   await press('F2');await p.click('#frost');await p.click('.action.primary');
-  A.deepEqual(await p.evaluate(()=>{const w=testGame.w;return [testGame.speed,w.t,w.alive.length,w.stock.food+w.stock.soup,w.stock.fuel]}),[0,1252,9,0,0]);
+  A.deepEqual(await p.evaluate(()=>{const w=testGame.w;return [testGame.speed,w.t,w.alive.length,w.stock.food+w.stock.soup,w.stock.fuel]}),[0,504,8,0,0]);
   if(!intervene){
-   await p.evaluate(()=>testGame.run(193));await p.click('[data-speed="1"]');await p.waitForSelector('#countdown');
-   A.deepEqual(await p.evaluate(()=>[testGame.w.t,testGame.w.status,testGame.w.alive.length]),[1446,'ruins',0]);
-   console.log('Fortress lost at 24:06 without intervention');
+   await p.evaluate(()=>testGame.run(210));await p.click('[data-speed="1"]');await p.waitForSelector('#countdown');
+   A.deepEqual(await p.evaluate(()=>[testGame.w.t,testGame.w.status,testGame.w.alive.length]),[715.25,'ruins',0]);
+   console.log('Fortress lost at 11:55 without intervention');
    await p.getByText('Повторить этот мир',{exact:true}).click();
   }else{
-   const water=async()=>{await p.click('[data-tool=spring]');await p.mouse.click(752,348);await p.evaluate(()=>testGame.run(20));await p.mouse.click(752,348);
-    A.ok(await p.evaluate(()=>!testGame.w.cells[103].spring&&testGame.w.get('farm').irrigation>testGame.w.t))};
+   const water=async()=>{await p.click('[data-tool=spring]');await p.mouse.click(432,256);await p.evaluate(()=>testGame.run(20));await p.mouse.click(432,256);
+    A.ok(await p.evaluate(()=>!testGame.w.cells[53].spring&&testGame.w.get('farm').irrigation>testGame.w.t))};
    await water();await p.evaluate(()=>testGame.run(3600-testGame.w.t));
-   A.deepEqual(await p.evaluate(()=>[testGame.w.t,testGame.w.alive.length]),[3600,10]);
+   A.deepEqual(await p.evaluate(()=>[testGame.w.t,testGame.w.alive.length]),[3600,9]);
    A.equal(await p.evaluate(()=>testGame.w.metrics.deaths),0);
    console.log('Irrigation · no deaths in one hour OK');
   }

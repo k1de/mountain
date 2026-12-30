@@ -10,7 +10,7 @@ require('./open.cjs')(async(p,d)=>{
  const drag=async(x,y,x2,y2)=>{await p.mouse.move(x*2,y*2);await p.mouse.down();await p.mouse.move(x2*2,y2*2,{steps:10});await p.mouse.up()};
  await p.goto('file://'+file);await p.waitForFunction(()=>document.querySelector('#name').textContent);assert.equal(await run(()=>!!window.testGame),false);
  await click('#title');assert.equal(await p.locator('#frost,#rescue,#fire,#rats,#cable').count(),0);await click('#close');await p.keyboard.press('F2');await click('#frost');await click('.action.primary');
- assert.equal(await run(()=>document.querySelector('#day').textContent),'День 11');
+ assert.equal(await run(()=>document.querySelector('#day').textContent),'День 5');
  await start();await snap('overview');console.log('load',await run(()=>[testGame.w.name, testGame.frames, document.querySelector('header').getBoundingClientRect().top]));
  await click('[data-speed="0"]');assert.equal(await run(()=>testGame.speed),0);
  await click('#population');await click('#body .row:first-child');assert.ok(await run(()=>!!testGame.hero));

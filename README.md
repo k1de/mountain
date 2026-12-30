@@ -30,4 +30,4 @@ To play offline, download [index.html](index.html) and open it in your browser.
 
 Сборка / Build · `node build.cjs`
 
-v0.1.2 · tish & Astra (GPT-6.3) · 2026
+v0.1.3 · tish & Astra (GPT-6.3) · 2026

@@ -1,6 +1,6 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),{World,DT}=require('../src/world.js');
-const seed='гора-373',w=new World(seed);
+const seed='гора-253',w=new World(seed);
 const behaviors=w.cats.map(()=>new Set()),visits=[],hits=[],levels=w.cats.map(()=>new Set());
 let eliminated=0,maxMove=0;
 for(let i=0;i<3600/DT;i++){

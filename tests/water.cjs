@@ -1,5 +1,5 @@
 'use strict';
-const A=require('node:assert/strict'),{World}=require('../src/world.js');
+const A=require('node:assert/strict'),{World,DT}=require('../src/world.js');
 let rng=12345;
 const rnd=n=>((rng=Math.imul(rng,1664525)+1013904223>>>0)>>>8)%n;
 const w=new World('fuzz');w.rooms=[];w.people=[];
@@ -117,4 +117,51 @@ for(let test=0;test<200;test++){
  A.ok(s.power('drain',p));A.ok(s.power('drain',p));A.ok(c.spring);
  A.ok(s.power('spring',p));A.ok(!c.spring)
 }
-console.log('1400 water layouts · conserved volume, bounded depth, drainage OK')
+// Hold water levels fixed between steps to isolate movement and danger.
+function swimmer(wet,bridge=false){
+ const s=new World('35'),d=s.people[0],p=125,c=s.cells[p];
+ s.cancel(d);s.people=[d];s.cats=[];
+ Object.assign(d,{p,trait:'спокойный',hunger:0,energy:100});
+ for(const b of s.cells.slice(p-1,p+4))Object.assign(b,{open:true,wet:0,ladder:false,bridge:false,rail:false});
+ Object.assign(c,{wet,bridge});s.routeReset();
+ return {s,d,c,p,edge:s.cells[p-1],pass:n=>{for(let i=0;i<n;i++){s.t+=DT;s.stepPerson(d)}}}
+}
+for(const [level,speed] of [1,1,1,.8,.6,.4].entries()){
+ const {s,d,p,pass}=swimmer(level);
+ A.ok(s.job(d,'look',p+3,'','',1));pass(1);
+ A.ok(Math.abs(d.pace-DT*speed)<1e-8);A.equal(d.air,0);A.equal(d.stats.road,DT)
+}
+{
+ const {s,d,p,pass}=swimmer(10,true);
+ A.ok(s.job(d,'look',p+3,'','',1));pass(1);
+ A.equal(d.pace,DT);A.equal(d.air,0)
+}
+for(const support of ['bridge','ladder']){
+ const {s,d,p,edge,pass}=swimmer(6);
+ edge[support]=true;s.stock.ore=2;A.ok(s.take(d,'ore',2,'store'));
+ pass(3);A.equal(d.p,p);A.equal(d.air,.75);A.equal(d.cargo,null);
+ A.equal(s.drops.length,0);A.equal(s.stock.ore,0);
+ pass(1);A.equal(d.p,p-1);A.equal(d.air,0);A.equal(d.sos,null);
+ A.equal(s.events.filter(e=>e.title==='Спасение').length,1)
+}
+{
+ const {s,d,p,c,edge,pass}=swimmer(6);
+ pass(4);A.equal(d.p,p);A.equal(d.air,1); // No handhold on bare ground.
+ edge.bridge=true;pass(3);c.wet=7;pass(1);
+ A.equal(d.air,2);A.equal(d.p,p);A.ok(!d.motion);
+ c.wet=6;pass(1);A.equal(d.motion.end,.25);
+ edge.rubble=true;pass(4);A.equal(d.p,p);A.equal(d.air,3.25);
+ c.wet=5;pass(1);A.equal(d.air,0)
+}
+{
+ const {s,d,c,p,pass}=swimmer(6);
+ c.ladder=true;Object.assign(s.cells[p-40],{open:true,wet:0});
+ d.stun=1;pass(3);A.equal(d.air,.75);A.ok(!d.motion);
+ pass(4);A.equal(d.p,p-40);A.equal(d.air,0)
+}
+for(const depth of [7,8,9,10]){
+ const {d,edge,pass}=swimmer(depth);edge.bridge=true;
+ pass(160);A.equal(d.air,40);A.ok(!d.gone);
+ pass(1);A.equal(d.gone,'вода отрезала путь к лестнице')
+}
+console.log('1400 water layouts · depth, drainage, wading, cargo, handholds and drowning OK')

@@ -108,8 +108,8 @@ function depleted(){
  return {...delta,flips:w.flips-f}
 }
 function winter(a){
- const w=new World('гора-3').run(1252);
- assert.equal(w.stock.food+w.stock.soup+w.stock.fuel,0);assert.equal(w.alive.length,9);
+ const w=new World('гора-8').run(504);
+ assert.equal(w.stock.food+w.stock.soup+w.stock.fuel,0);assert.equal(w.alive.length,8);
  if(a)w.power('spring',w.get('farm').p);w.run(20);if(a)w.power('spring',w.get('farm').p);w.run(3600-w.t);
  return [a,w.status,w.t,w.alive.length]
 }
@@ -118,6 +118,6 @@ const replay=hour('start-7');assert.deepEqual(rows[6],replay);
 const outcomes=['wait','hand','drain'].map(flood),frost=[winter(false),winter(true)],late=depleted();
 waterCheck();carry();
 console.log('outcomes',outcomes,'winter',frost,'late',late);
-assert.deepEqual(frost,[[false,'ruins',1446,0],[true,'alive',3600,10]]);
+assert.deepEqual(frost,[[false,'ruins',715.25,0],[true,'alive',3600,9]]);
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify({files,rows,outcomes,frost,late},null,2));
 console.log('PASS')

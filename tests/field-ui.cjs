@@ -17,8 +17,8 @@ require('./open.cjs')(async (p,d)=>{
  await run(35);A.ok(await p.evaluate(()=>testGame.w.trade?.fixed));
  await episode('salvage');
  A.match(await p.textContent('#info'),/под разбор/);await snap('ruined');
- await run(75);A.match(await p.textContent('#info'),/нужна замена/);await snap('rebuild');
- await run(7);A.ok(await p.evaluate(()=>testGame.w.working(testGame.w.at(171))));
+ await run(96);A.match(await p.textContent('#info'),/нужна замена/);await snap('rebuild');
+ await run(32);A.ok(await p.evaluate(()=>testGame.w.working(testGame.w.at(171))));
  await episode('rescue');await run(10);A.match(await p.textContent('#info'),/Никто не видит/);
  await run(31);A.ok(await p.evaluate(()=>!testGame.w.alive.some(d=>d.name==='Тильда')));
  await p.keyboard.press('Space');await p.waitForFunction(()=>document.querySelector('#toast').textContent.includes('Не удалось спасти'));

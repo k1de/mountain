@@ -67,7 +67,7 @@ function serveLift(w,calls){
     if(!m||m.ride||m.q!==lead.d.p||!d.job||d.gone||d.air||d.stun>w.t||d===w.held?.d)return false;
     const delay=m.end>=1?1:2;
     return m.end+(m.end-m.phase)>=1-1e-6&&delay+(w.liftHold==null?0:w.tick-w.liftHold)<=2&&
-     delay*passengers.length+steps<Math.ceil(walkPace(d,true,false)/DT)&&w.path(m.q,d.job.p)?.[0]===lead.q
+     delay*passengers.length+steps<Math.ceil(walkPace(d,true,false)/walkStep(w.cells[m.q]))&&w.path(m.q,d.job.p)?.[0]===lead.q
    });
   if(hold){
    w.liftHold??=w.tick;
@@ -90,7 +90,7 @@ function serveLift(w,calls){
   const {d,q,job}=r;
   const i=passengers.indexOf(r);
   if(i<0&&!waiting.has(r)){
-   w.walkEdge(d,q,r.phase,r.end,r.pace,true,r.urgent);
+   w.walkEdge(d,q,r.phase,r.end,r.pace,r.stride,true,r.urgent);
    continue
   }
   d.active='idle';d.stairs=false;d.pace=0;d.stats.road+=DT;job.progress=w.t;
@@ -100,6 +100,10 @@ function serveLift(w,calls){
   d.riding=w.liftPos!==Y(q);
   if(!d.riding)d.p=q
  }
+}
+// Slow only the distance covered this tick. Rising water must not undo a half-finished step.
+function walkStep(c){
+ return c.bridge||c.wet<3||c.wet>=6?DT:DT*(1-.2*(c.wet-2))
 }
 function walkPace(d,vertical,urgent,rail=false){
  return (vertical?1.55:rail?.32:.44)*(d.cargo?1.25:1)*(urgent?.72:d.trait==='резвый'?.84:1)
@@ -766,7 +770,7 @@ class World{
      }else if(d.trait==='общительный')f.friend=d.id
     }break
    }
-   case 'rescue':if(f.air&&this.adj(f.p).includes(p)){f.p=p;f.px=X(p);f.py=Y(p);f.air=0;f.friend=d.id;d.friend=f.id;m.rescued++;d.joy=f.joy=this.t+15;this.remember(f,'Меня спасает '+d.name);this.remember(d,'Протянутая верёвка · '+f.name);c.memorial=d.name;this.event('Верёвка',d.name+' бросает верёвку. '+f.name+' снова на суше!',p,true)}break
+   case 'rescue':if(f.air&&this.adj(f.p).includes(p)){f.p=p;f.px=X(p);f.py=Y(p);f.motion=null;f.air=0;f.friend=d.id;d.friend=f.id;m.rescued++;d.joy=f.joy=this.t+15;this.remember(f,'Меня спасает '+d.name);this.remember(d,'Протянутая верёвка · '+f.name);c.memorial=d.name;this.event('Верёвка',d.name+' бросает верёвку. '+f.name+' снова на суше!',p,true)}break
   }
   if(d.cargo&&!this.deliver(d))this.drop(d)
  }
@@ -788,18 +792,30 @@ class World{
    this.event('Наследство',heir.name+' принимает инструмент наставника · '+d.name,heir.p)
   }
  }
- walkEdge(d,q,phase,end,pace,vertical,urgent){
+ walkEdge(d,q,phase,end,pace,stride,vertical,urgent){
   d.riding=false;d.stairs=vertical;
   d.active=vertical?'climb':urgent?'run':d.cargo?(d.cargo.k==='food'?'carryFood':d.cargo.k==='fuel'?'carryFuel':'carryOre'):'walk';
   if(!vertical)d.face=Math.sign(q-d.p);
   d.motion={q,from:d.p,phase,end};
-  d.pace+=DT;d.stats.road+=DT;
+  d.pace+=stride;d.stats.road+=DT;
   if(d.pace>=pace){
    const c=this.cells[d.p];
    if(c.rail&&c.trips>70)c.rail=false;
    c.trips=(c.trips||0)+1;d.pace-=pace;d.p=q;d.job.progress=this.t;
    d.stairs=false
   }
+ }
+ // One uninterrupted second to pull onto a handhold. The rescue clock keeps running.
+ reachSafety(d,previous){
+  const q=this.adj(d.p).find(p=>this.safe(p)&&
+   (p===d.p-W||Y(p)===Y(d.p)&&(this.cells[p].bridge||this.cells[p].ladder)));
+  if(q===undefined)return;
+  const phase=previous?.grip&&previous.q===q?previous.end:0;
+  d.motion={from:d.p,q,grip:true,phase,end:phase+DT};
+  if(d.motion.end<1)return;
+  d.p=q;d.air=0;d.sos=null;
+  this.remember(d,'Снова на суше');this.effect(q,'splash');
+  this.event('Спасение',d.name+(this.cells[q].bridge?' выбирается на мостки.':' хватается за лестницу.'),q)
  }
  stepPerson(d,events,calls){
   if(d.gone||this.held?.d===d)return;
@@ -819,17 +835,23 @@ class World{
    if(exit!==undefined)this.job(d,'flee',exit,'Бежит от огня','Пожар',.5,{key:'flee'+d.id})
   }
   if(!this.safe(d.p)&&d.job?.kind!=='flee'){
+   const drowning=c.wet>=6&&!c.bridge&&!c.rubble&&!c.blaze;
    if(!d.air){
     d.sos={p:d.p};
-    this.cancel(d,'На помощь!');this.event('Беда',d.name+(c.blaze?' отрезан огнём':c.rubble?' под завалом':' в воде. Нужна верёвка!'),d.p);
+    const lost=drowning&&d.cargo;
+    if(lost)d.cargo=null;
+    this.cancel(d,'На помощь!');
+    const why=c.blaze?' отрезан огнём':c.rubble?' под завалом':' в воде. Нужна верёвка!';
+    this.event('Беда',d.name+why+(lost?' Потерян груз · '+items[lost.k]+' × '+lost.n:''),d.p);
     events?.push({kind:'distress',id:d.id,p:d.p})
    }
    d.air+=DT;d.stats.danger+=DT;d.active='wave';
    if(d.air>RESCUE_SECONDS)this.remove(d,c.blaze?'отрезан огнём':c.rubble?'под завалом':'вода отрезала путь к лестнице');
+   else if(drowning&&c.wet===6&&!(d.stun>this.t))this.reachSafety(d,previous);
    return
   }
+  if(d.air){d.air=0;d.sos=null;this.remember(d,'Снова на суше');this.effect(d.p,'splash')}
   if(d.stun>this.t){d.stats.rest+=DT;d.active='wave';d.thought='Оглушён · ещё '+Math.ceil(d.stun-this.t)+' с';return}
-  if(d.air){d.air=0;this.remember(d,'Снова на суше');this.effect(d.p,'splash')}
   let j=d.job;
   if(j&&!this.valid(d,j))this.cancel(d,'Условия изменились',true);
   if(d.job&&d.job.kind!=='flee'){
@@ -853,20 +875,20 @@ class World{
    }
    const q=path[0],vertical=Y(q)!==Y(d.p);
    const urgent=['rescue','axle','respond','flee','douse'].includes(j.kind)||j.kind==='eat'&&d.hunger>85;
-   const pace=walkPace(d,vertical,urgent,c.rail);
+   const pace=walkPace(d,vertical,urgent,c.rail),stride=walkStep(c);
    // A straight run may continue into the next tile in the same tick.
    // Split the final approach to a turn or a workplace between remaining ticks.
    const straight=path[1]===q+(q-d.p);
    const phase=previous?.q===q&&previous.from===d.p&&!previous.ride?previous.end:
      previous?.q===d.p&&previous.end>1?previous.end-1:0;
-   const frames=Math.max(1,Math.ceil((pace-d.pace)/DT));
-   const end=straight&&pace>=DT?(d.pace+DT)/pace:
-     d.pace+DT>=pace?1:phase+(1-phase)/frames;
+   const frames=Math.max(1,Math.ceil((pace-d.pace)/stride));
+   const end=straight&&pace>=stride?(d.pace+stride)/pace:
+     d.pace+stride>=pace?1:phase+(1-phase)/frames;
    if(calls&&vertical&&X(q)===this.shaft){
     const aboard=d.riding&&previous?.ride&&previous.q===q&&previous.from===d.p;
     const through=previous?.ride&&previous.q===d.p&&q-d.p===d.p-previous.from;
-    calls.push({d,q,job:j,path,urgent,phase,end,pace,frames,floor:Y(d.p),aboard:!!aboard,through:!!through})
-   }else this.walkEdge(d,q,phase,end,pace,vertical,urgent);
+    calls.push({d,q,job:j,path,urgent,phase,end,pace,stride,frames,floor:Y(d.p),aboard:!!aboard,through:!!through})
+   }else this.walkEdge(d,q,phase,end,pace,stride,vertical,urgent);
    return
   }
   if(j.kind==='raise'&&!j.team.paid){
